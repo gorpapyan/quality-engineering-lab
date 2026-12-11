@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
-import { createApp } from '../apps/api/app.ts';
+import { createApp, parseDefectVariant } from '../apps/api/app.ts';
 
 async function freePort(): Promise<number> {
   const server = createServer();
@@ -42,14 +42,10 @@ export async function startLab(env: NodeJS.ProcessEnv = process.env): Promise<La
   const port = Number(baseUrl.port || '80');
   if (!Number.isInteger(port) || port < 1024 || port > 65535)
     throw new Error('Lab requires an unprivileged port');
-  const defect = env.QE_DEFECT || undefined;
-  if (
-    defect !== undefined &&
-    defect !== 'price-not-persisted' &&
-    defect !== 'authorization-status-drift' &&
-    defect !== 'duplicate-payment-effect'
-  )
-    throw new Error('Unknown controlled defect variant');
+  const defect = parseDefectVariant(env.QE_DEFECT);
+  if (defect && env.DATABASE_URL) {
+    throw new Error('Controlled defects require an ephemeral database created by this lab process');
+  }
   let cluster: EmbeddedPostgres | undefined;
   let directory: string | undefined;
   let app: Awaited<ReturnType<typeof createApp>> | undefined;

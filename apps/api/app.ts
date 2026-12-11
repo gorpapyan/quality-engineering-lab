@@ -10,7 +10,21 @@ import { z } from 'zod';
 import { buyerHtml, buyerScript } from './buyer.js';
 import { merchantHtml, merchantScript } from './merchant.js';
 
-type Defect = 'price-not-persisted' | 'authorization-status-drift' | 'duplicate-payment-effect';
+const defectVariant = z.enum([
+  'price-not-persisted',
+  'authorization-status-drift',
+  'duplicate-payment-effect',
+  'order-replay-creates-duplicate',
+  'pending-after-failed-payment',
+]);
+type Defect = z.infer<typeof defectVariant>;
+
+export function parseDefectVariant(value: string | undefined): Defect | undefined {
+  if (!value) return undefined;
+  const parsed = defectVariant.safeParse(value);
+  if (!parsed.success) throw new Error('Unknown controlled defect variant');
+  return parsed.data;
+}
 type OrderStatus = 'pending' | 'paid' | 'failed';
 type Role = 'merchant' | 'buyer';
 interface AppOptions {
@@ -103,8 +117,18 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   if (!options.databaseUrl || !options.providerToken) {
     throw new Error('Database URL and provider token are required');
   }
-  if (options.defect && !options.controlToken) {
-    throw new Error('Synthetic regression modes require an explicitly enabled test environment');
+  if (options.defect) {
+    const url = new URL(options.databaseUrl);
+    if (
+      !options.controlToken ||
+      !['postgres:', 'postgresql:'].includes(url.protocol) ||
+      url.hostname !== '127.0.0.1' ||
+      url.pathname !== '/qe'
+    ) {
+      throw new Error(
+        'Synthetic regression modes require the explicitly enabled disposable test environment',
+      );
+    }
   }
   const app = Fastify({ logger: false, bodyLimit: 16_384 });
   const pool = new pg.Pool({
@@ -266,18 +290,20 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     const key = requestKey.safeParse(request.headers['idempotency-key']);
     if (!body.success || !key.success)
       return failure(reply, 400, 'A product ID and Idempotency-Key are required');
+    // This variant is deliberately limited to synthetic order creation in the isolated lab.
+    const idempotencyKey = defect === 'order-replay-creates-duplicate' ? randomUUID() : key.data;
     const existing = await transaction(async (client) => {
       const created = await client.query<OrderRow>(
         `INSERT INTO orders (id, tenant_id, product_id, idempotency_key, price_in_cents)
          SELECT $1, tenant_id, id, $2, price_in_cents FROM products WHERE id = $3 AND tenant_id = $4
          ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *`,
-        [randomUUID(), key.data, body.data.productId, principal.tenant_id],
+        [randomUUID(), idempotencyKey, body.data.productId, principal.tenant_id],
       );
       const order = created.rows[0];
       if (order) return { order, created: true };
       const stored = await client.query<OrderRow>(
         'SELECT * FROM orders WHERE tenant_id = $1 AND idempotency_key = $2',
-        [principal.tenant_id, key.data],
+        [principal.tenant_id, idempotencyKey],
       );
       return { order: stored.rows[0], created: false };
     });
@@ -327,12 +353,14 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
         if (event?.order_id !== orderId || event.status !== status) return 'conflict';
       }
       if (
-        order.status === 'pending' ||
+        (order.status === 'pending' && inserted.rowCount !== 0) ||
         (defect === 'duplicate-payment-effect' && inserted.rowCount === 0)
       ) {
+        const persistedStatus =
+          defect === 'pending-after-failed-payment' && status === 'failed' ? 'pending' : status;
         await client.query(
           'UPDATE orders SET status = $2, payment_effect_count = payment_effect_count + 1 WHERE id = $1',
-          [orderId, status],
+          [orderId, persistedStatus],
         );
       }
       return 'accepted';

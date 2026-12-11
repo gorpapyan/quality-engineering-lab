@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "expectedTests": 16,
+  "tests": 16,
+  "firstAttemptPasses": 16,
+  "failuresOrFlakes": 0,
+  "skipped": 0,
+  "missing": [],
+  "unexpected": [],
+  "testsById": [
+    {
+      "id": "1f10490fff477dd9a95b-4433c444eaaaedf260b4",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 18,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "6e8606aa58db7f4880a0-0538cd2b42c646f417f9",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 45,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "6e8606aa58db7f4880a0-24aadb691ed2f7f510e4",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 106,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "6e8606aa58db7f4880a0-2e2f44bf1039eaa289ea",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 84,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "6e8606aa58db7f4880a0-c866a870e35b50d3dab5",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 39,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "aba51760a54b8829c7a1-53c57a0358c62a534728",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 56,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "aba51760a54b8829c7a1-a893166f40bd87a9759d",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 70,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "aba51760a54b8829c7a1-c76d69686a32a7b18568",
+      "project": "api",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 60,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "0338ae44965cf9a1e67e-53763fd7961ea15f3cb4",
+      "project": "contracts",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 127,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "0338ae44965cf9a1e67e-ac1958bd52cb77f28957",
+      "project": "contracts",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 107,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "0338ae44965cf9a1e67e-ec362b33fb43ff45dcba",
+      "project": "contracts",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 48,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "4e5cdde9563c24024a8b-ea51d13a035c46909ddf",
+      "project": "journeys",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 408,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "41bbe9a7b3643222e61e-f4a778e1627b47ebb579",
+      "project": "ui",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 489,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "41bbe9a7b3643222e61e-fd7e9217df267befc82c",
+      "project": "ui",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 333,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "a473ce26e9f94ff06ccf-7c1578ce3ddafbac4e07",
+      "project": "ui",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 846,
+          "errorCount": 0
+        }
+      ]
+    },
+    {
+      "id": "bcdaa07782d6940f0270-c9fa012321b834c074f4",
+      "project": "ui",
+      "status": "expected",
+      "expectedStatus": "passed",
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 502,
+          "errorCount": 0
+        }
+      ]
+    }
+  ],
+  "shardWallDurationsMs": [
+    {
+      "shard": 1,
+      "durationMs": 1105.2440000000001
+    },
+    {
+      "shard": 2,
+      "durationMs": 4776.519
+    }
+  ],
+  "metrics": {
+    "firstAttempt": {
+      "passed": 16,
+      "failed": 0,
+      "timedOut": 0,
+      "skipped": 0,
+      "interrupted": 0,
+      "notReported": 0,
+      "missing": 0
+    },
+    "retryAttempts": 0,
+    "testsRetried": 0,
+    "recoveredToPass": 0,
+    "failureSignals": {
+      "reportedFailed": 0,
+      "reportedTimedOut": 0,
+      "reportedInterrupted": 0,
+      "statusNotReported": 0,
+      "noAttempts": 0,
+      "globalErrors": 0
+    },
+    "timing": {
+      "knownAttemptDurationMs": 3338,
+      "attemptsWithDuration": 16,
+      "attemptsWithoutDuration": 0
+    }
+  },
+  "gatePassed": true
+}
