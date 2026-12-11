@@ -8,6 +8,8 @@ on:
       - 'tests/agents/**'
       - 'tests/evaluation/**'
       - 'scripts/run-executable*.ts'
+      - 'scripts/run-offline-study.ts'
+      - 'scripts/calibration.ts'
       - 'scripts/run-playwright.ts'
       - 'playwright.config.ts'
       - 'apps/**'
@@ -44,4 +46,4 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - run: npm ci
-      - run: npm run eval:execute
+      - run: npm run eval:study -- --repeat 2

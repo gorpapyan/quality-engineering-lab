@@ -3,12 +3,14 @@ import { z } from 'zod';
 
 import type { ExecutableProvider, ExecutableRequest } from './executable-comparison.ts';
 import { declarativePlanSchema } from './executable-plan.ts';
+import { generationCostMicros, monetaryApprovalSchema } from './live-money-budget.ts';
 
 const ENDPOINT = 'https://api.openai.com/v1/responses';
 const approvalSchema = z
   .strictObject({
     approved: z.literal(true),
     model: z.string().regex(/^[A-Za-z0-9._-]{1,96}$/u),
+    money: monetaryApprovalSchema,
     maxHttpCalls: z.int().min(2).max(120),
     maxRequestBytes: z.int().min(1).max(2_000_000),
     maxResponseBytes: z.int().min(1).max(4_000_000),
@@ -19,7 +21,11 @@ const approvalSchema = z
     proposalTimeoutMs: z.int().min(1).max(120_000),
     totalTimeMs: z.int().min(1).max(1_800_000),
   })
-  .refine((limit) => limit.maxOutputTokensPerProposal <= limit.maxOutputTokens);
+  .refine(
+    (limit) =>
+      limit.maxOutputTokensPerProposal <= limit.maxOutputTokens &&
+      limit.money.model === limit.model,
+  );
 
 const requirementSchema = z.strictObject({
   id: z.string().regex(/^[A-Z][A-Z0-9-]{0,63}$/u),
@@ -93,6 +99,7 @@ type Counters = {
   artifactBytes: number;
   inputTokensReserved: number;
   outputTokensReserved: number;
+  spendReservedMicros: number;
   verifiedInputTokens: number;
   verifiedOutputTokens: number;
 };
@@ -195,22 +202,35 @@ export function liveExecutableProvider(options: {
     artifactBytes: 0,
     inputTokensReserved: 0,
     outputTokensReserved: 0,
+    spendReservedMicros: 0,
     verifiedInputTokens: 0,
     verifiedOutputTokens: 0,
   };
   let unavailable = false;
   let inFlight = false;
 
-  async function post(url: string, body: string, signal: AbortSignal): Promise<unknown> {
+  function canReserveSpend(micros: number): boolean {
+    return counts.spendReservedMicros + micros <= budget.money.maxSpendMicros;
+  }
+
+  async function post(
+    url: string,
+    body: string,
+    signal: AbortSignal,
+    costMicros: number,
+  ): Promise<unknown> {
     if (signal.aborted) throw new LiveProviderError('cancelled');
     const inputBytes = Buffer.byteLength(body);
     if (
       unavailable ||
+      !canReserveSpend(costMicros) ||
       counts.httpCalls >= budget.maxHttpCalls ||
       counts.requestBytes + inputBytes > budget.maxRequestBytes ||
       counts.responseBytesObserved >= budget.maxResponseBytes
     )
       throw new LiveProviderError('budget-exceeded');
+    // Never release a reservation: even failed or cancelled requests may be billed.
+    counts.spendReservedMicros += costMicros;
     counts.httpCalls += 1;
     counts.requestBytes += inputBytes;
     let response: Response;
@@ -248,6 +268,10 @@ export function liveExecutableProvider(options: {
     if (remaining < 1) throw new LiveProviderError('timeout');
     if (
       unavailable ||
+      !canReserveSpend(
+        budget.money.preflightMicrosPerCall +
+          generationCostMicros(budget.money, 1, budget.maxOutputTokensPerProposal),
+      ) ||
       counts.httpCalls + 2 > budget.maxHttpCalls ||
       counts.inputTokensReserved >= budget.maxInputTokens ||
       counts.outputTokensReserved + budget.maxOutputTokensPerProposal > budget.maxOutputTokens ||
@@ -299,13 +323,26 @@ export function liveExecutableProvider(options: {
       }
 
       const estimated = countSchema.safeParse(
-        await post(`${ENDPOINT}/input_tokens`, countBody, controller.signal),
+        await post(
+          `${ENDPOINT}/input_tokens`,
+          countBody,
+          controller.signal,
+          budget.money.preflightMicrosPerCall,
+        ),
       );
       if (!estimated.success) throw new LiveProviderError('invalid-response');
       const inputTokens = estimated.data.input_tokens;
+      // Check the token cap before arithmetic; the untrusted count may be as large as a safe integer.
+      if (counts.inputTokensReserved + inputTokens > budget.maxInputTokens)
+        throw new LiveProviderError('budget-exceeded');
+      const generationCost = generationCostMicros(
+        budget.money,
+        inputTokens,
+        budget.maxOutputTokensPerProposal,
+      );
       if (controller.signal.aborted) throw new LiveProviderError('cancelled');
       if (
-        counts.inputTokensReserved + inputTokens > budget.maxInputTokens ||
+        !canReserveSpend(generationCost) ||
         counts.outputTokensReserved + budget.maxOutputTokensPerProposal > budget.maxOutputTokens ||
         counts.httpCalls >= budget.maxHttpCalls ||
         counts.requestBytes + Buffer.byteLength(generateBody) > budget.maxRequestBytes ||
@@ -318,7 +355,7 @@ export function liveExecutableProvider(options: {
       counts.inputTokensReserved += inputTokens;
       counts.outputTokensReserved += budget.maxOutputTokensPerProposal;
       const parsed = envelopeSchema.safeParse(
-        await post(ENDPOINT, generateBody, controller.signal),
+        await post(ENDPOINT, generateBody, controller.signal, generationCost),
       );
       if (!parsed.success || parsed.data.model !== budget.model) {
         unavailable = true;

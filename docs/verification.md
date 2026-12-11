@@ -185,3 +185,28 @@ browser matrix requires separate CI verification. Local tests use the disposable
 lab. See [design patterns](design-patterns.md), [reporting](reporting.md) and the
 [host-dataset and model protocol](live-evaluation.md). These are bounded synthetic-lab results,
 not a deployed staging, production-scale or live-model benchmark.
+
+## Offline evaluation extension (candidate)
+
+The owner selected offline-only scope. The integrated local candidate passed 139/139 normal
+checks (73 framework, 50 agent and 16 integration), all six negative lint probes, five
+controlled defects and an independent zero-row cleanup audit. Local browser checks used
+the alternate Chromium described above; hosted CI establishes the official pinned matrix.
+The dependency audit reported zero known advisories at check time, and bounded independent
+Gitleaks checks of the candidate tree/reachable history reported zero findings.
+
+The [versioned corpus](offline-corpus.md) has 21 labeled snippets, 15 expected issue detections
+with no false positives/misses on these public fixtures, and four separate human-review controls.
+The offline [calibration workflow](calibration.md) creates blinded, hash-bound review assignments
+and distinct rating/adjudication records with explicit denominators. Its fixture tests validate
+mechanics; no actual human feedback or agreement rate has been collected. Future live pricing
+reservation tests use fake transport only, with no API key or paid request.
+
+The repeatability command in the study package was exercised over two complete scripted samples:
+6/6 task attempts per arm accepted, 18/18 known-good runs per arm passed and 6/6 seeded defects
+per arm failed for their intended reason, 48 isolated lab invocations in total. Both arms had
+zero variance in fixture acceptance rates (two samples only); single and role-separated used
+6 versus 18 scripted provider calls, 24 lab invocations each. External model API calls and
+spend were zero. These observations demonstrate fixture repeatability and grader behavior,
+not model quality or statistically generalizable performance. The separate hosted agent workflow
+repeats the same study on the integrated candidate.
