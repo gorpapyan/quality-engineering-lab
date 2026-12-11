@@ -1,2 +1,88 @@
-# quality-engineering-lab
-Production-oriented Playwright and TypeScript quality engineering framework with UI, API, contract testing, PostgreSQL and evaluated AI workflows.
+# Quality Engineering Lab
+
+A production-oriented Playwright/TypeScript quality engineering framework for a fictional marketplace.
+It is independently runnable against a real Fastify REST service, merchant web UI, PostgreSQL and
+a controlled payment simulator. It demonstrates architecture and evidence, not production traffic.
+
+## Why this framework
+
+- Domain-oriented page components, typed API clients, independent Zod/OpenAPI contracts and scoped fixtures.
+- Test-owned data, immutable credentials, parallel execution and an independent SQL cleanup audit.
+- Controlled defect variants demonstrate whether critical tests actually detect broken behavior.
+- CI has static checks, framework tests, sharded integration jobs, metadata-only summaries and scheduled compatibility checks.
+- Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials.
+
+## Quick start
+
+Requirements: Node 24 (see `package.json`), npm, and a supported Playwright browser. Local tests use
+a portable real PostgreSQL cluster. In CI the same runner can use a dedicated service container.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run verify
+npm test
+npm run verify:defects
+```
+
+On a fresh Linux runner, use `npx playwright install --with-deps chromium` if required. If you already
+have a supported Chromium executable, set `QE_CHROMIUM_EXECUTABLE` to its path. The bundled Chromium
+from Playwright is the preferred default. The toolchain is pinned in the lockfile. The portable
+PostgreSQL wrapper has beta-tagged releases; the PostgreSQL engine is a real stable version.
+
+Useful commands:
+
+| Command                 | Purpose                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| npm run verify          | formatting, lint, types, dependency graph, negative lint fixtures, framework and offline agent checks |
+| npm run test:api        | API and independent OpenAPI response checks                                                           |
+| npm run test:ui         | UI and UI-to-API business journeys, accessibility smoke                                               |
+| npm test -- --workers=1 | serial diagnostic run                                                                                 |
+| npm test -- --shard=1/2 | a shard with its own disposable database                                                              |
+| npm run verify:defects  | known-good vs three seeded defect runs; fails if detection evidence is wrong                          |
+| npm run serve:dev       | manual local demonstration on 127.0.0.1:3100                                                          |
+
+`QE_CROSS_BROWSER=1 npm test -- --project=ui-firefox --project=ui-webkit` enables those browser
+projects after the browsers are installed. For a dedicated external local DB (e.g. Docker Compose
+under infra), set `DATABASE_URL` to the loopback `/qe` database and `QE_DISPOSABLE_DATABASE=1`.
+The runner rejects other databases and checks the test tables are empty before and after the run.
+
+The optional `QE_EXTERNAL=1` mode assumes a separately started compatible server and does not start
+or stop it. The independent SQL verification case additionally needs an explicitly provided
+`QE_VERIFY_DB_URL` pointing at that disposable loopback lab database. Test-only mutation capabilities are restricted to literal loopback targets. Use a
+separate approved data-management adapter for another system. Do not run destructive tests against
+production or shared environments.
+
+## Design
+
+```text
+apps/api/           independent SUT and SQL migrations
+src/core/           config, safe transport, resource lifecycle, bounded polling
+src/domains/        page/components, clients, schemas
+src/data/           test data factory and cleanup
+src/workflows/      narrow cross-domain business actions
+src/adapters/       scoped read-only independent database checks
+src/fixtures/       dependency injection and test-scoped composition
+tests/              framework, API, contract, UI, journey and agent checks
+contracts/          reviewed OpenAPI baseline
+infra/              disposable runtime lifecycle; PostgreSQL service template
+agents/, evals/     optional AI protocol, structured artifacts and benchmark
+scripts/            architecture and evidence checks
+docs/               ADRs, strategy, standards and runbook
+```
+
+Read [architecture](docs/architecture.md), [coding standards](docs/coding-standards.md),
+[test strategy](docs/test-strategy.md), [fixture extension guide](src/fixtures/README.md),
+[agent workflow](agents/README.md) and [evaluation](evals/README.md).
+Read [verification evidence](docs/verification.md) for observed results and limitations.
+
+## Safety and evidence
+
+All data and credentials are synthetic; UI/API traces can still contain disposable session tokens.
+Never publish raw traces, cookies, test reports or secrets. Hosted CI uploads metadata-only summaries.
+The SUT is a testing environment, not an application to deploy publicly. See [security](SECURITY.md).
+
+The optional OpenAI provider is not invoked by normal tests. Offline benchmark results verify
+workflow controls, not live model accuracy. Hosted CI, cross-browser compatibility and live-model
+comparison require independent verification. No performance or production scalability claim
+is implied by a small local smoke suite.

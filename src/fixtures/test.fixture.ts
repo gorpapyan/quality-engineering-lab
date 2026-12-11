@@ -1,0 +1,109 @@
+import { test as base } from '@playwright/test';
+import { MarketplaceDbVerifier } from '../adapters/marketplace-db.js';
+import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
+
+import { readConfig, requireLocalCapability, type FrameworkConfig } from '../core/config.js';
+import { withTransport } from '../core/context.js';
+import { TenantFactory } from '../data/tenant.factory.js';
+import { CatalogClient } from '../domains/catalog/catalog.client.js';
+import { CatalogPage } from '../domains/catalog/catalog.page.js';
+import type { Product } from '../domains/catalog/product.schema.js';
+import { BuyerClient } from '../domains/orders/buyer.client.js';
+import { ProviderClient } from '../domains/payments/provider.client.js';
+import { ControlClient } from '../domains/tenants/control.client.js';
+import type { Tenant } from '../domains/tenants/tenant.schema.js';
+
+type Fixtures = {
+  frameworkConfig: FrameworkConfig;
+  controlClient: ControlClient;
+  tenantFactory: TenantFactory;
+  tenant: Tenant;
+  product: Product;
+  catalogClient: CatalogClient;
+  buyerClient: BuyerClient;
+  providerClient: ProviderClient;
+  catalogPage: CatalogPage;
+  checkoutWorkflow: CheckoutWorkflow;
+  databaseVerifier: MarketplaceDbVerifier;
+};
+
+export const test = base.extend<Fixtures>({
+  frameworkConfig: [readConfig(process.env), { option: true }],
+
+  baseURL: async ({ frameworkConfig }, use) => {
+    await use(frameworkConfig.baseURL);
+  },
+
+  controlClient: async ({ playwright, frameworkConfig }, use) => {
+    const capability = requireLocalCapability(frameworkConfig, 'controlToken');
+    await withTransport(playwright.request, frameworkConfig, capability, (transport) =>
+      use(new ControlClient(transport)),
+    );
+  },
+
+  tenantFactory: async ({ controlClient }, use) => {
+    const factory = new TenantFactory(controlClient);
+    try {
+      await use(factory);
+    } finally {
+      await factory.cleanup();
+    }
+  },
+
+  tenant: async ({ tenantFactory }, use) => {
+    await use(await tenantFactory.createTenant());
+  },
+
+  product: async ({ tenant }, use) => {
+    await use(
+      Object.freeze({
+        id: tenant.productId,
+        tenantId: tenant.tenantId,
+        priceInCents: tenant.priceInCents,
+      }),
+    );
+  },
+
+  catalogClient: async ({ playwright, frameworkConfig, tenant }, use) => {
+    await withTransport(playwright.request, frameworkConfig, tenant.merchantToken, (transport) =>
+      use(new CatalogClient(transport)),
+    );
+  },
+
+  buyerClient: async ({ playwright, frameworkConfig, tenant }, use) => {
+    await withTransport(playwright.request, frameworkConfig, tenant.buyerToken, (transport) =>
+      use(new BuyerClient(transport)),
+    );
+  },
+
+  providerClient: async ({ playwright, frameworkConfig }, use) => {
+    const capability = requireLocalCapability(frameworkConfig, 'providerToken');
+    await withTransport(playwright.request, frameworkConfig, capability, (transport) =>
+      use(new ProviderClient(transport)),
+    );
+  },
+
+  checkoutWorkflow: async ({ buyerClient, providerClient }, use) => {
+    await use(new CheckoutWorkflow(buyerClient, providerClient));
+  },
+  databaseVerifier: async ({ frameworkConfig }, use) => {
+    if (!frameworkConfig.local) throw new Error('Database verification requires local lab');
+    const url = process.env.QE_VERIFY_DB_URL;
+    if (!url)
+      throw new Error('Use the disposable lab runner for independent database verification');
+    const verifier = new MarketplaceDbVerifier(url);
+    await verifier.connect();
+    try {
+      await use(verifier);
+    } finally {
+      await verifier.close();
+    }
+  },
+  catalogPage: async ({ page, tenant }, use) => {
+    const catalogPage = new CatalogPage(page);
+    await catalogPage.open(tenant.merchantToken, tenant.productId);
+    await use(catalogPage);
+  },
+});
+
+export { expect } from '@playwright/test';

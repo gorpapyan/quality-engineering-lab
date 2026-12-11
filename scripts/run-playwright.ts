@@ -1,0 +1,41 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { startLab } from '../infra/lab.ts';
+
+const args = process.argv.slice(2);
+const external = process.env.QE_EXTERNAL === '1';
+const selected = args.filter((arg) => arg.startsWith('--project='));
+const offline =
+  selected.length > 0 &&
+  selected.every((arg) => arg === '--project=framework' || arg === '--project=agents');
+const lab = external || offline ? undefined : await startLab();
+try {
+  const exitCode = await new Promise<number>((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [
+        fileURLToPath(new URL('../node_modules/@playwright/test/cli.js', import.meta.url)),
+        'test',
+        ...args,
+      ],
+      {
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          QE_EXTERNAL: '1',
+          ...(lab ? { QE_VERIFY_DB_URL: lab.verifierUrl } : {}),
+        },
+      },
+    );
+    child.once('error', reject);
+    child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
+  });
+  if (lab) {
+    const rows = await lab.remainingRows();
+    console.log(`Independent database cleanup audit: ${rows} remaining test-owned rows`);
+    if (rows !== 0) throw new Error('Test data leaked after execution');
+  }
+  process.exitCode = exitCode;
+} finally {
+  await lab?.close();
+}

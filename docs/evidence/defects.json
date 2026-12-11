@@ -1,0 +1,17 @@
+[
+  {
+    "defect": "price-not-persisted",
+    "confirmed": true,
+    "expectedFailure": "CAT-1 durable price"
+  },
+  {
+    "defect": "authorization-status-drift",
+    "confirmed": true,
+    "expectedFailure": "AUTH-1 GET denial"
+  },
+  {
+    "defect": "duplicate-payment-effect",
+    "confirmed": true,
+    "expectedFailure": "PAY-1 unique payment effect"
+  }
+]

@@ -1,0 +1,159 @@
+{
+  "stats": {
+    "duration": 1382.887,
+    "expected": 21,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "globalErrors": 0,
+  "tests": [
+    {
+      "id": "5c55041939e11a80e09b-8533a4a823107ab81fbb",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 7
+    },
+    {
+      "id": "add7e0936e5cd382df0a-b40fbe23b337dbb65487",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 7
+    },
+    {
+      "id": "add7e0936e5cd382df0a-546388df6732cba2f44f",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 6
+    },
+    {
+      "id": "add7e0936e5cd382df0a-dbd8cecba5f2246fb48f",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-30c131a4e5df9af927a6",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-de65e9a21cf9e507f65c",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-7a986e46fdc278f8ef95",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-937c41724e45c96f1ab2",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-e851fd4df20e312a49e1",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "add7e0936e5cd382df0a-3e62d621c775060eb711",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 2
+    },
+    {
+      "id": "ef80eee83ca5f2032f08-099803ae2388a05ed1cf",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 99
+    },
+    {
+      "id": "6cc4b3cd7f53b598926d-24bf056aab4063d1b79d",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 5
+    },
+    {
+      "id": "6cc4b3cd7f53b598926d-9d145c404801eb1e4e55",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 5
+    },
+    {
+      "id": "6cc4b3cd7f53b598926d-d28642dc73c95bf8f6da",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 36
+    },
+    {
+      "id": "2dad778ec85306eae6e0-8b27f24badd6dbcc31b3",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 6
+    },
+    {
+      "id": "2dad778ec85306eae6e0-74f504948b2271875402",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "e8837266e84df2bc9993-f88b07067f9b1154a56b",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "e8837266e84df2bc9993-16f2abd5f2b7ff755ca7",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "e8837266e84df2bc9993-43d7e45b4ae0180f43ad",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 0
+    },
+    {
+      "id": "e8837266e84df2bc9993-25864bf0f21a3967dfba",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 1
+    },
+    {
+      "id": "e8837266e84df2bc9993-1fde5c4ab532115df2f7",
+      "project": "framework",
+      "status": "expected",
+      "firstAttempt": "passed",
+      "durationMs": 9
+    }
+  ]
+}

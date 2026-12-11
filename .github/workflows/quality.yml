@@ -1,0 +1,121 @@
+name: Quality engineering
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run verify
+      - run: npm audit --audit-level=high
+  integration:
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: qe
+          POSTGRES_PASSWORD: qe
+          POSTGRES_DB: qe
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U qe -d qe"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://qe:qe@127.0.0.1:55432/qe
+      QE_DISPOSABLE_DATABASE: '1'
+      QE_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test -- --project=api --project=contracts --project=ui --project=journeys --shard=${{ matrix.shard }}/2
+      - if: always()
+        run: node --import tsx scripts/summarize-report.ts test-results/results.json shard-summary.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: summary-${{ matrix.shard }}
+          path: shard-summary.json
+          retention-days: 7
+          if-no-files-found: error
+  merged-summary:
+    if: always() && needs.integration.result != 'skipped'
+    needs: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: summary-*
+          path: shards
+      - run: node --import tsx scripts/merge-summaries.ts merged-summary.json shards/summary-1/shard-summary.json shards/summary-2/shard-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: merged-summary
+          path: merged-summary.json
+          retention-days: 7
+  defects-and-compatibility:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run verify:defects
+      - run: npm test -- --project=ui --project=ui-firefox --project=ui-webkit
+        env:
+          QE_CROSS_BROWSER: '1'
+      - run: cp .qe/defect-evidence.json defect-evidence.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: defect-evidence
+          path: defect-evidence.json
+          retention-days: 7

@@ -1,0 +1,19 @@
+# Coding standards
+
+- Use Prettier (two spaces, single quotes, semicolons and 100-column target) and EditorConfig.
+- Use lower-kebab-case file names and role suffixes, camelCase functions/variables, PascalCase types
+  and classes, uppercase constants only for genuine fixed values. Use business-language names.
+- Strict TS, no unchecked any or unsafe casts. Prefer unknown at external boundaries and validate it
+  against Zod. Public methods have explicit return types. Use type-only imports.
+- Import built-ins, third-party dependencies, then internal modules. No reverse/circular architecture
+  dependencies. Prefer composition and small scoped interfaces over service locators and inheritance.
+- Await every async operation unless explicit supervised concurrency is documented.
+- No fixed sleeps, focused tests, suppressed assertion failures or conditional branches that hide
+  checks; prefer locator auto-waiting, bounded polling and separate parameterized cases.
+- Keep business assertions in tests. Runtime response contracts belong in clients; expected results
+  do not come from the actual response. Negative requests assert statuses and independent state.
+- Use owned data and cleanup after failure. Avoid hidden retries on mutating HTTP requests.
+- Sanitize diagnostic data at source; never log bearer tokens, passwords, cookies or arbitrary bodies.
+- Exceptions must be narrowly scoped, justified and reviewed; never weaken a gate to achieve a pass.
+
+CI runs non-mutating format, lint, type, architecture and framework tests before business tests.
