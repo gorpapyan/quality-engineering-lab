@@ -12,30 +12,29 @@ async function pageRules(source: string, filePath = area) {
     .map(({ ruleId, messageId, severity }) => ({ ruleId, messageId, severity }));
 }
 
-test('page lint accepts described semantic locators, pure getter delegation and scoped frames', async () => {
+test('page lint accepts imported semantic selectors, locator composition and pure delegation', async () => {
   const source = `
     import type { Locator, Page } from '@playwright/test';
+    import { COMMON_LABELS as LABELS, COMMON_ROLES } from '../../ui/common.selectors.js';
     class GoodPage {
       readonly action: Locator;
-      constructor(readonly page: Page, labels: { submit: string }) {
-        this.action = page.getByRole('button', {name: labels.submit})
-          .describe('Localized checkout action');
+      constructor(readonly page: Page) {
+        this.action = page.getByRole(COMMON_ROLES.BUTTON, {name: LABELS.SIGN_IN})
+          .describe('Checkout action');
       }
       get ready(): Locator {
         return this.action;
       }
-      get status(): Locator {
-        return this.page.frameLocator('iframe[name="checkout"]')
-          .getByRole('status').describe('Checkout frame status');
-      }
       get nested(): Locator {
-        return this.page.getByRole('main').getByTestId('total')
-          .describe('Current order total');
+        return this.page.locator(this.action, {hasText: LABELS.PRODUCT_ID})
+          .filter({hasNotText: LABELS.SIGN_IN})
+          .getByText(LABELS.PRODUCT_ID).describe('Current order total');
       }
     }
     function unrelated(x: { getByRole(role: string): string }): string {
       return x.getByRole('other');
     }
+    const numbers = [1,2,3].filter((n) => n > 1);
   `;
   expect(await pageRules(source)).toEqual([]);
 });
@@ -76,5 +75,97 @@ test('page lint rejects missing or dynamic descriptions, eager handles, getter e
   expect(errors.filter((message) => message.messageId === 'readonly')).toHaveLength(1);
   expect(errors.filter((message) => message.messageId === 'getter')).toHaveLength(4);
   expect(errors.filter((message) => message.ruleId === 'qe-page/stable-selector')).toHaveLength(2);
-  expect(await pageRules(source, 'tests/ui/catalog.spec.ts')).toEqual([]);
+  const uiErrors = await pageRules(source, 'tests/ui/catalog.spec.ts');
+  expect(uiErrors).toHaveLength(6);
+  expect(uiErrors.every((error) => error.ruleId === 'qe-page/centralized-selector')).toBe(true);
+});
+
+test('centralized selectors reject literal values, aliases and options indirection even with a disable comment', async () => {
+  const source = `
+    /* eslint-disable qe-page/centralized-selector */
+    import type { Locator, Page } from '@playwright/test';
+    import { COMMON_LABELS, COMMON_ROLES } from '../../ui/common.selectors.js';
+    import { LOOKALIKES } from '../../../tests/framework/fixtures/wrong-path.selectors.js';
+    function select(page: Page, locator: Locator, candidate: string) {
+      const shadow = COMMON_LABELS.SIGN_IN;
+      const role = 'button';
+      const field = 'name';
+      const options = {name: COMMON_LABELS.SIGN_IN};
+      page.getByRole(role, {name: COMMON_LABELS.SIGN_IN}).describe('Local role alias');
+      page.getByRole(COMMON_ROLES.BUTTON, {name: shadow}).describe('Local name alias');
+      page.getByRole(COMMON_ROLES.BUTTON, options).describe('Indirect role options');
+      page.getByRole(COMMON_ROLES.BUTTON, {[field]: COMMON_LABELS.SIGN_IN}).describe('Computed role name');
+      page.getByRole(COMMON_ROLES.BUTTON, {...options}).describe('Spread role options');
+      page.getByRole(COMMON_ROLES.BUTTON, {name: /sign/i}).describe('Regex name');
+      page.getByLabel('Product ID').describe('Literal label');
+      page.getByPlaceholder(candidate).describe('Parameter selector');
+      page.getByAltText('prod' + 'uct').describe('Concatenated selector');
+      page.getByTitle(\`product \${candidate}\`).describe('Interpolated selector');
+      page.getByTestId(COMMON_LABELS['PRODUCT_ID']).describe('Computed selector constant');
+      page.getByText(LOOKALIKES.LABEL).describe('Wrong selector module');
+      page.frameLocator('iframe[name="checkout"]').getByRole(COMMON_ROLES.ALERT).describe('Frame status');
+      page.locator('[data-qa="checkout"]').describe('Literal raw selector');
+      page.locator(locator, {hasText: candidate}).describe('Indirect selector text');
+      locator.filter({hasNotText: 'bad'}).describe('Literal exclusion');
+    }
+  `;
+  const errors = (await pageRules(source)).filter(
+    (message) => message.ruleId === 'qe-page/centralized-selector',
+  );
+  expect(errors.filter((message) => message.messageId === 'source')).toHaveLength(13);
+  expect(errors.filter((message) => message.messageId === 'options')).toHaveLength(3);
+  expect(errors.every((message) => message.severity === 2)).toBe(true);
+});
+
+test('selector enforcement spans framework source and UI journeys, not non-UI suites', async () => {
+  const source = `
+    import type {Page} from '@playwright/test';
+    function probe(page: Page) {
+      return page.getByTestId('inline-id');
+    }
+  `;
+  for (const filePath of [
+    'src/workflows/checkout.workflow.ts',
+    'tests/ui/catalog.spec.ts',
+    'tests/journeys/catalog-order.spec.ts',
+  ]) {
+    expect(await pageRules(source, filePath)).toEqual([
+      { ruleId: 'qe-page/centralized-selector', messageId: 'source', severity: 2 },
+    ]);
+  }
+  expect(await pageRules(source, 'tests/api/catalog.spec.ts')).toEqual([]);
+});
+
+test('approved selector modules require exported const string bags', async () => {
+  const filePath = 'src/ui/common.selectors.ts';
+  const accepted = "export const VALUES = { ACTION: 'Submit' } as const;";
+  expect(await pageRules(accepted, filePath)).toEqual([]);
+  for (const rejected of [
+    "export let VALUES = { ACTION: 'Submit' } as const;",
+    "export const VALUES = { ACTION: 'Sub' + 'mit' } as const;",
+    'export const VALUES = { ACTION: /submit/ } as const;',
+    "export const VALUES = { ACTION: 'Submit' };",
+    'export const VALUES = { ...helper() } as const;',
+    "const VALUES = { ACTION: 'Submit' } as const; export { VALUES };",
+  ]) {
+    expect(await pageRules(rejected, filePath)).toEqual([
+      { ruleId: 'qe-page/centralized-selector', messageId: 'module', severity: 2 },
+    ]);
+  }
+});
+
+test('selector method extraction is rejected while typed computed calls are still checked', async () => {
+  const source = `
+    import type {Page} from '@playwright/test';
+    function probe(page: Page) {
+      const bound = page.getByLabel.bind(page);
+      const plain = page['getByRole'];
+      const {locator: extracted} = page;
+      page['getByLabel']('inline-id').describe('Computed selector call');
+      return [bound, plain, extracted];
+    }
+  `;
+  const errors = await pageRules(source);
+  expect(errors.filter((message) => message.messageId === 'extraction')).toHaveLength(3);
+  expect(errors.filter((message) => message.messageId === 'source')).toHaveLength(1);
 });

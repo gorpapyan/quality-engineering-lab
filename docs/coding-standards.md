@@ -17,9 +17,12 @@
   factories; ordinary immutable Locator fields are also valid. Avoid cached ElementHandles,
   mutable locator fields, and getters that perform browser operations or state changes.
 - Give meaningful locator constructions static, non-sensitive `.describe()` labels for reports.
-  Prefer semantic Playwright locators and stable accessibility/test IDs. Keep isolated readable
-  literals local; extract genuinely repeated text or localized labels at the owning boundary.
-  Do not invent a global selector registry or add cross-domain dependencies merely for reuse.
+  Prefer semantic Playwright locators and stable accessibility/test IDs. Every role, name,
+  label, text and test ID used to select an element comes from a dedicated static selector
+  module. Shared UI vocabulary lives in `src/ui/common.selectors.ts`; owning domains keep
+  their own selector constants. Do not add cross-domain dependencies merely for reuse or
+  hide hardcoded values in local aliases. Business data and assertion expectations remain
+  independent of selectors.
 - Public framework boundaries document responsibility, lifecycle, errors or side effects when
   relevant. Comments describe contracts rather than restating obvious TypeScript types.
   Documentation lint can validate structure, not the semantic truth of prose. See

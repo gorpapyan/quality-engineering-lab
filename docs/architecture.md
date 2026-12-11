@@ -15,13 +15,18 @@ flowchart TD
   Workflows --> Domains
   Domains --> Core
   Core --> HTTP[HTTP transport]
+  Domains --> SharedUI[Shared UI selectors]
   Domains --> Browser[Browser]
   Browser --> SUT
   HTTP --> SUT
   SUT --> PostgreSQL
 ```
 
-Page/component objects contain locators and interactions. Typed clients own protocol and validation.
+Page/component objects contain interactions and construct locators using their own domain selector
+contracts or the independent shared UI selector module. UI selectors are constants, not locators
+or browser state; core transport, API clients, factories and the SUT do not depend on them.
+Tests use page/component actions by default, with named selector values allowed in UI/journey
+specs where a page abstraction is not warranted. Typed clients own protocol and validation.
 Small factories build owned test data; fixture scope controls lifetime and cleanup. Workflows compose
 domain actions but business assertions remain in tests. Do not use mutable singletons, giant base
 classes or generic Playwright clones. Use an adapter or strategy only when a boundary or alternate
