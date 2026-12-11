@@ -2,6 +2,8 @@ import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 import prettier from 'eslint-config-prettier';
+import pageObjectLint from './scripts/lint/page-object-rules.mjs';
+import frameworkJsdoc from './lint/framework-jsdoc.mjs';
 
 export default tseslint.config(
   {
@@ -13,6 +15,18 @@ export default tseslint.config(
       '.qe/**',
     ],
   },
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    rules: {
+      'no-eval': 'error',
+      'no-new-func': 'error',
+      'no-debugger': 'error',
+      'no-unreachable': 'error',
+      'valid-typeof': 'error',
+      'no-unused-vars': 'error',
+    },
+  },
   {
     files: ['**/*.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
@@ -21,11 +35,13 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false }],
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
+      'no-eval': 'error',
+      'no-new-func': 'error',
       'no-console': 'off',
     },
   },
@@ -42,5 +58,23 @@ export default tseslint.config(
       'playwright/no-conditional-expect': 'error',
     },
   },
+  {
+    files: [
+      'src/domains/**/*.{page,component}.ts',
+      'src/workflows/**/*.ts',
+      'src/fixtures/**/*.ts',
+    ],
+    plugins: { playwright },
+    rules: {
+      'playwright/missing-playwright-await': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'playwright/no-element-handle': 'error',
+      'playwright/no-networkidle': 'error',
+      'playwright/no-page-pause': 'error',
+      'playwright/no-wait-for-navigation': 'error',
+    },
+  },
+  pageObjectLint,
+  frameworkJsdoc,
   prettier,
 );

@@ -63,6 +63,7 @@ function requestEvidence(request: RequestSpec): RequestEvidence {
   });
 }
 
+/** Expose a bounded failure category and correlation evidence without request or response bodies. */
 export class TransportError extends Error {
   readonly kind: TransportFailure;
   readonly status: number | undefined;
@@ -92,6 +93,7 @@ export function pathSegment(identifier: string): string {
   return identifier;
 }
 
+/** Send same-origin requests without redirect or retry, and dispose every received response. */
 export class Transport {
   readonly #context: RequestContext;
   readonly #timeoutMs: number;
@@ -101,6 +103,7 @@ export class Transport {
     this.#timeoutMs = timeoutMs;
   }
 
+  /** Validate both the expected HTTP status and response shape before exposing parsed data. */
   async json<T>(
     request: RequestSpec,
     expectedStatuses: readonly number[],
@@ -127,10 +130,12 @@ export class Transport {
     });
   }
 
+  /** Read the response status for a caller-owned assertion without parsing its body. */
   async status(request: RequestSpec): Promise<number> {
     return this.#use(request, (response) => response.status());
   }
 
+  /** Require an explicitly allowed status for operations with no relevant response body. */
   async expectStatus(request: RequestSpec, expectedStatuses: readonly number[]): Promise<void> {
     await this.#use(request, (response, evidence) => {
       const status = response.status();

@@ -22,8 +22,14 @@ export class CatalogPage {
 
   async open(merchantToken: string, productId: string): Promise<void> {
     await this.#page.goto('/merchant');
-    await this.#page.getByLabel('Merchant token').fill(merchantToken);
-    await this.#page.getByRole('button', { name: 'Sign in' }).click();
+    await this.#page
+      .getByLabel('Merchant token')
+      .describe('Merchant sign-in token field')
+      .fill(merchantToken);
+    await this.#page
+      .getByRole('button', { name: 'Sign in' })
+      .describe('Merchant sign-in button')
+      .click();
     await this.#loadProduct(productId);
     await this.price.waitFor({ state: 'visible' });
     this.#productId = productId;
@@ -41,7 +47,13 @@ export class CatalogPage {
   }
 
   async #loadProduct(productId: string): Promise<void> {
-    await this.#page.getByLabel('Product ID').fill(productId);
-    await this.#page.getByRole('button', { name: 'Load product' }).click();
+    await this.#page
+      .getByLabel('Product ID')
+      .describe('Merchant product lookup field')
+      .fill(productId);
+    await this.#page
+      .getByRole('button', { name: 'Load product' })
+      .describe('Load merchant product button')
+      .click();
   }
 }

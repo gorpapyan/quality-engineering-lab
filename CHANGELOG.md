@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Enforce stricter async handling, native-tooling lint, compiler flow checks, documented public
+  framework boundaries and readable, safe page/component locators with positive and negative
+  style controls.
+
 - Add bounded local request correlation, validated reliability history and triage-only quarantine.
 - Add immutable test execution identities, verified container digest and expanded negative lint probes.
 - Expand versioned offline review and protocol controls. Remove the unused direct HTTP patch-agent

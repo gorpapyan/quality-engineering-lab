@@ -34,6 +34,7 @@ type Fixtures = {
 
 type WorkerFixtures = { workerRunId: string };
 
+/** Compose test-scoped sessions, synthetic data, and independent oracles with fixture-managed teardown. */
 export const test = base.extend<Fixtures, WorkerFixtures>({
   workerRunId: [diagnosticRunId, { scope: 'worker' }],
   frameworkConfig: [readConfig(process.env), { option: true }],

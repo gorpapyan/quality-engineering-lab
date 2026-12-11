@@ -4,7 +4,10 @@ import type { FrameworkConfig } from './config.js';
 import { releaseAfter } from './resource.js';
 import { Transport } from './transport.js';
 
-/** Each authenticated capability has its own isolated cookie jar and immutable headers. */
+/**
+ * Create an isolated cookie jar and fixed authorization headers for the callback.
+ * Dispose the request context before returning so callers cannot retain a live session.
+ */
 export async function withTransport(
   request: APIRequest,
   config: FrameworkConfig,

@@ -114,6 +114,41 @@ test('counts the same prompt before generation and keeps tools and storage disab
   });
 });
 
+test('rejects a failed response without waiting for an unsettled body cancellation', async () => {
+  let cancellations = 0;
+  const body = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancellations += 1;
+      return new Promise<void>(() => {});
+    },
+  });
+  const transport = mock(() => new Response(body, { status: 503 }));
+  const provider = liveExecutableProvider({ approval: bounds, fetch: transport.fetch });
+
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    /^provider-rejected$/u,
+  );
+  expect(cancellations).toBe(1);
+  expect(transport.calls).toHaveLength(1);
+});
+
+test('handles a rejected cancellation without leaking an unhandled rejection', async () => {
+  let cancellations = 0;
+  const body = new ReadableStream<Uint8Array>({
+    cancel() {
+      cancellations += 1;
+      return Promise.reject(new Error('synthetic cancellation failure'));
+    },
+  });
+  const transport = mock(() => new Response(body, { status: 503 }));
+  const provider = liveExecutableProvider({ approval: bounds, fetch: transport.fetch });
+
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    /^provider-rejected$/u,
+  );
+  expect(cancellations).toBe(1);
+});
+
 test('rejects a non-approved adapter before transport use', () => {
   const transport = mock();
   expect(() =>
