@@ -1,4 +1,5 @@
-import { pathSegment, type Transport } from '../../core/transport.js';
+import type { Transport } from '../../core/transport.js';
+import { orderEndpoints } from './order.endpoints.js';
 import { orderDetailsSchema, orderSchema, type Order, type OrderDetails } from './order.schema.js';
 
 export class BuyerClient {
@@ -25,20 +26,10 @@ export class BuyerClient {
   }
 
   #create(productId: string, idempotencyKey: string) {
-    return {
-      method: 'POST',
-      route: '/orders',
-      path: '/orders',
-      idempotencyKey,
-      data: { productId },
-    } as const;
+    return orderEndpoints.create.request({}, { idempotencyKey, data: { productId } });
   }
 
   #get(orderId: string) {
-    return {
-      method: 'GET',
-      route: '/orders/:id',
-      path: `/orders/${pathSegment(orderId)}`,
-    } as const;
+    return orderEndpoints.get.request({ id: orderId });
   }
 }

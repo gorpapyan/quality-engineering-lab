@@ -1,4 +1,5 @@
-import { pathSegment, type Transport } from '../../core/transport.js';
+import type { Transport } from '../../core/transport.js';
+import { tenantEndpoints } from './tenant.endpoints.js';
 import { tenantSchema, type Tenant } from './tenant.schema.js';
 
 /** Low-level client; prefer TenantFactory so created tenants are always tracked for cleanup. */
@@ -10,21 +11,10 @@ export class ControlClient {
   }
 
   createTenant(): Promise<Tenant> {
-    return this.#transport.json(
-      { method: 'POST', route: '/__test/tenants', path: '/__test/tenants' },
-      [201],
-      tenantSchema,
-    );
+    return this.#transport.json(tenantEndpoints.create.request({}), [201], tenantSchema);
   }
 
   deleteTenant(tenantId: string): Promise<void> {
-    return this.#transport.expectStatus(
-      {
-        method: 'DELETE',
-        route: '/__test/tenants/:id',
-        path: `/__test/tenants/${pathSegment(tenantId)}`,
-      },
-      [204],
-    );
+    return this.#transport.expectStatus(tenantEndpoints.delete.request({ id: tenantId }), [204]);
   }
 }

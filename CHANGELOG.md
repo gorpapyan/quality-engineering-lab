@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Isolate merchant/buyer browser contexts, verify same-origin role state independently, and
+  exercise critical live selector contracts with deliberate missing/duplicate controls.
+- Add domain-owned typed endpoint contracts, scoped fixture/transport/assertion boundaries,
+  TypeScript module-resolution checks and naming/import conventions.
+- Register business risk owners and controlled defects independently of discovery, and reconcile
+  actual integration and defect evidence without masking planned uncovered risks.
+
 - Centralize semantic locator values in domain-owned and shared selector contracts; enforce
   declaration provenance and UI-only dependency boundaries with regression probes.
 

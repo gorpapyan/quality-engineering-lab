@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
 test('ORD-1 concurrent order retry returns a single order', async ({ buyerClient, product }) => {

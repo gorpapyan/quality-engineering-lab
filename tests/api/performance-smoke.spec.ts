@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
 test('PERF-1 local readiness response stays within a 1500ms smoke budget', async ({ request }) => {

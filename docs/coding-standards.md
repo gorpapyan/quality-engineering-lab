@@ -6,7 +6,10 @@
 - Strict TS, no unchecked any or unsafe casts. Prefer unknown at external boundaries and validate it
   against Zod. Public methods have explicit return types. Use type-only imports.
 - Import built-ins, third-party dependencies, then internal modules. No reverse/circular architecture
-  dependencies. Prefer composition and small scoped interfaces over service locators and inheritance.
+  dependencies. The architecture graph resolves actual TypeScript module references, including
+  configured aliases, and rejects unreviewed dynamic/CommonJS imports. ESLint checks scoped
+  naming and import grouping; it only autofixes import whitespace, never order-sensitive code.
+  Prefer composition and small scoped interfaces over service locators and inheritance.
 - Await or return every asynchronous operation, or attach an explicit rejection handler to a
   deliberately nonblocking operation. Bare `void` is not error handling. Cancellation must not
   defeat a deadline by waiting indefinitely for an external stream.
@@ -29,9 +32,15 @@
   [documentation boundaries](framework-jsdoc.md) and [page-object policy](page-object-lint.md).
 - No fixed sleeps, focused tests, suppressed assertion failures or conditional branches that hide
   checks; prefer locator auto-waiting, bounded polling and separate parameterized cases.
-- Keep business assertions in tests. Runtime response contracts belong in clients; expected results
+- Business specs register through the named custom test fixture. Domain API clients use the injected
+  Transport and named domain endpoint contracts; only endpoint modules may declare static
+  route templates. Page/component and workflow methods return observations, not business
+  assertions. Runtime response contracts belong in clients; expected results
   do not come from the actual response. Negative requests assert statuses and independent state.
-- Use owned data and cleanup after failure. Avoid hidden retries on mutating HTTP requests.
+- Use owned data and cleanup after failure. Separate merchant and buyer browser contexts even
+  within a single journey. Avoid hidden retries on mutating HTTP requests.
+- Prefix business test titles with a registered risk ID. Review changes to the independent risk
+  register, and keep planned uncovered risks in the denominator. Discovery is not execution.
 - Sanitize diagnostic data at source; never log bearer tokens, passwords, cookies or arbitrary bodies.
 - Exceptions must be narrowly scoped, justified and reviewed; never weaken a gate to achieve a pass.
 

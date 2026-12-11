@@ -4,6 +4,8 @@ import playwright from 'eslint-plugin-playwright';
 import prettier from 'eslint-config-prettier';
 import pageObjectLint from './scripts/lint/page-object-rules.mjs';
 import frameworkJsdoc from './lint/framework-jsdoc.mjs';
+import conventions from './scripts/lint/conventions.mjs';
+import implementationBoundaries from './lint/implementation-boundaries.mjs';
 
 export default tseslint.config(
   {
@@ -76,5 +78,7 @@ export default tseslint.config(
   },
   pageObjectLint,
   frameworkJsdoc,
+  conventions,
+  implementationBoundaries,
   prettier,
 );

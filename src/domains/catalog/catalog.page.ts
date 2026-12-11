@@ -2,7 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 
 import { COMMON_LABELS, COMMON_ROLES } from '../../ui/common.selectors.js';
 import { CATALOG_BUTTONS, CATALOG_LABELS } from './catalog.selectors.js';
-
 import { PriceEditor } from './price-editor.component.js';
 
 export class CatalogPage {

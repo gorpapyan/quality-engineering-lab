@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
-test('merchant price change is reflected in a paid buyer order', async ({
+test('JOURNEY-1 merchant price change is reflected in a paid buyer order', async ({
   product,
   catalogPage,
   buyerClient,

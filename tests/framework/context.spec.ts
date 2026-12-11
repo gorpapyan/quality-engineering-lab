@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
 import { readConfig } from '../../src/core/config.js';
+import { defineEndpoint } from '../../src/core/endpoint.js';
 import { withTransport } from '../../src/core/context.js';
 
 const diagnostics = z.object({
@@ -44,8 +45,8 @@ test('isolates cookie jars and immutable bearer headers for concurrent roles', a
   await once(server, 'listening');
 
   const config = readConfig({ QE_BASE_URL: listeningOrigin(server) });
-  const seed = { method: 'GET', route: '/seed-cookie', path: '/seed-cookie' } as const;
-  const check = { method: 'GET', route: '/echo', path: '/echo' } as const;
+  const seed = defineEndpoint('GET', '/seed-cookie').request({});
+  const check = defineEndpoint('GET', '/echo').request({});
 
   try {
     await withTransport(playwright.request, config, 'merchant-synthetic', async (merchant) => {

@@ -1,4 +1,5 @@
 import type { Transport } from '../../core/transport.js';
+import { paymentEndpoints } from './payment.endpoints.js';
 import { paymentReceiptSchema, type PaymentEvent, type PaymentReceipt } from './payment.schema.js';
 
 export class ProviderClient {
@@ -17,11 +18,6 @@ export class ProviderClient {
   }
 
   #deliver(event: PaymentEvent) {
-    return {
-      method: 'POST',
-      route: '/webhooks/payments',
-      path: '/webhooks/payments',
-      data: event,
-    } as const;
+    return paymentEndpoints.deliver.request({}, { data: event });
   }
 }

@@ -1,5 +1,10 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { test, expect } from '@playwright/test';
-import { violations } from '../../scripts/check-architecture.ts';
+import ts from 'typescript';
+
+import { inspectModuleSource, violations } from '../../scripts/check-architecture.ts';
 
 test('architecture guard rejects reverse dependencies and domain cycles', () => {
   expect(
@@ -45,4 +50,83 @@ test('selector modules may flow into UI owners but never transport or other doma
   expect(violations([{ from: 'tests/api/catalog.spec.ts', to: catalog }])).toContain(
     `Selector dependency outside the UI boundary: tests/api/catalog.spec.ts -> ${catalog}`,
   );
+});
+
+test('resolves relative ESM and TS aliases before enforcing dependency direction', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const file = resolve(root, 'src/core/config.ts');
+  const paths = [
+    'src/core/config.ts',
+    'src/core/transport.ts',
+    'src/domains/catalog/catalog.page.ts',
+  ];
+  const source = ts.createSourceFile(
+    file,
+    [
+      "import type { Transport } from './transport.js';",
+      "type PageAlias = import('@lab/catalog/catalog.page.js').CatalogPage;",
+      "export { CatalogPage } from '@lab/catalog/catalog.page.js';",
+      "await import('@lab/catalog/catalog.page.js');",
+    ].join('\n'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const inspected = inspectModuleSource(
+    source,
+    root,
+    new Set(paths.map((path) => resolve(root, path))),
+    {
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      paths: { '@lab/*': [resolve(root, 'src/domains/*')] },
+    },
+  );
+  expect(inspected.problems).toEqual([]);
+  expect(inspected.edges.filter(({ to }) => to === 'src/core/transport.ts')).toHaveLength(1);
+  expect(
+    inspected.edges.filter(({ to }) => to === 'src/domains/catalog/catalog.page.ts'),
+  ).toHaveLength(3);
+  expect(violations(inspected.edges)).toContain(
+    'Forbidden dependency: src/core/config.ts -> src/domains/catalog/catalog.page.ts',
+  );
+});
+
+test('fails closed on unresolved and computed modules and CommonJS entry points', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const file = resolve(root, 'src/core/config.ts');
+  const source = ts.createSourceFile(
+    file,
+    [
+      "import { createRequire as load } from 'node:module';",
+      "import type { Missing } from '@lab/absent.js';",
+      'await import(variable);',
+      "require('./transport.js');",
+      "module['require']('./transport.js');",
+      "import Legacy = require('./transport.js');",
+    ].join('\n'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const inspected = inspectModuleSource(source, root, new Set([file]), {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  });
+  expect(inspected.edges).toEqual([]);
+  expect(inspected.problems).toEqual([
+    'CommonJS loading is not allowed: src/core/config.ts',
+    'Unresolved module: src/core/config.ts -> @lab/absent.js',
+    'Nonliteral dynamic import: src/core/config.ts',
+    'CommonJS loading is not allowed: src/core/config.ts',
+    'CommonJS loading is not allowed: src/core/config.ts',
+    'CommonJS import is not allowed: src/core/config.ts',
+  ]);
+});
+
+test('domain clients use the transport surface rather than the context constructor', () => {
+  const from = 'src/domains/catalog/catalog.client.ts';
+  expect(violations([{ from, to: 'src/core/context.ts' }])).toContain(
+    `Domain client must acquire requests through Transport: ${from} -> src/core/context.ts`,
+  );
+  expect(violations([{ from, to: 'src/core/transport.ts' }])).toEqual([]);
+  expect(violations([{ from, to: 'src/domains/catalog/catalog.endpoints.ts' }])).toEqual([]);
 });

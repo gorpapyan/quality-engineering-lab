@@ -1,9 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
-import { pathSegment, Transport } from '../../src/core/transport.js';
+import { defineEndpoint } from '../../src/core/endpoint.js';
+import { Transport } from '../../src/core/transport.js';
+import { catalogEndpoints } from '../../src/domains/catalog/catalog.endpoints.js';
+import { orderEndpoints } from '../../src/domains/orders/order.endpoints.js';
+import { paymentEndpoints } from '../../src/domains/payments/payment.endpoints.js';
+import { tenantEndpoints } from '../../src/domains/tenants/tenant.endpoints.js';
 
-const REQUEST = { method: 'GET', route: '/products/:id', path: '/products/private-id' } as const;
+const REQUEST = catalogEndpoints.getProduct.request({ id: 'private-id' });
 const responseSchema = z.object({ priceInCents: z.number() });
 
 test('validates JSON and disposes the response without following redirects', async () => {
@@ -88,7 +93,7 @@ test('reports unexpected status while allowing explicit negative status assertio
   expect(jsonReads).toBe(0);
 });
 
-test('rejects absolute, protocol-relative, and traversal requests', async () => {
+test('rejects altered paths, method and route labels before transport use', async () => {
   let requests = 0;
   const fake = new Transport(
     {
@@ -99,14 +104,63 @@ test('rejects absolute, protocol-relative, and traversal requests', async () => 
     },
     250,
   );
-  for (const path of ['https://example.com', '//example.com', '/products/../payments']) {
-    await expect(fake.status({ ...REQUEST, path })).rejects.toThrow('same-origin');
+  for (const forged of [
+    { ...REQUEST },
+    { ...REQUEST, path: 'https://example.com' },
+    { ...REQUEST, path: '//example.com' },
+    { ...REQUEST, path: '/products/../payments' },
+    { ...REQUEST, path: '/orders/private-id' },
+    { ...REQUEST, route: '/orders/:id' },
+    { ...REQUEST, method: 'PATCH' as const },
+  ]) {
+    await expect(fake.status(forged)).rejects.toThrow('registered same-origin');
   }
-  expect(() => pathSegment('product/a')).toThrow('Invalid resource identifier');
   expect(requests).toBe(0);
 });
 
-test('rejects unclassified diagnostic labels without leaking path, body, or transport messages', async () => {
+test('rejects unsafe templates, unsafe parameters and extra parameter keys', () => {
+  for (const route of [
+    '//host',
+    '/products/../orders',
+    '/products/:id/:id',
+    '/orders?q=x',
+  ] as const) {
+    expect(() => defineEndpoint('GET', route)).toThrow();
+  }
+  for (const id of ['.', '../order', 'product/a', 'a%2fb', 'a?query=b', '', 'a'.repeat(129)]) {
+    expect(() => catalogEndpoints.getProduct.request({ id })).toThrow(
+      'Invalid resource identifier',
+    );
+  }
+  const extra = { id: 'product-1', unrelated: 'x' };
+  expect(() => catalogEndpoints.getProduct.request(extra)).toThrow('do not match');
+  expect(() => defineEndpoint('GET', '/items/:__proto__')).toThrow('Invalid static');
+});
+
+test('domain endpoint definitions agree with the reviewed method and path inventory', () => {
+  const id = 'literal-1';
+  const actual = [
+    catalogEndpoints.getProduct.request({ id }),
+    catalogEndpoints.updatePrice.request({ id }, { data: { priceInCents: 2500 } }),
+    orderEndpoints.create.request({}, { idempotencyKey: 'synthetic-key', data: { productId: id } }),
+    orderEndpoints.get.request({ id }),
+    paymentEndpoints.deliver.request({}),
+    tenantEndpoints.create.request({}),
+    tenantEndpoints.delete.request({ id }),
+  ];
+  expect(actual.map(({ method, route, path }) => [method, route, path])).toEqual([
+    ['GET', '/products/:id', '/products/literal-1'],
+    ['PATCH', '/products/:id', '/products/literal-1'],
+    ['POST', '/orders', '/orders'],
+    ['GET', '/orders/:id', '/orders/literal-1'],
+    ['POST', '/webhooks/payments', '/webhooks/payments'],
+    ['POST', '/__test/tenants', '/__test/tenants'],
+    ['DELETE', '/__test/tenants/:id', '/__test/tenants/literal-1'],
+  ]);
+  expect(actual.every(Object.isFrozen)).toBe(true);
+});
+
+test('uses static templates without leaking path parameters, body or transport errors', async () => {
   const fake = new Transport(
     {
       fetch: () => Promise.reject(new Error('private upstream failure')),
@@ -114,14 +168,14 @@ test('rejects unclassified diagnostic labels without leaking path, body, or tran
     250,
   );
   await expect(
-    fake.status({
-      method: 'POST',
-      route: '/leaked-token',
-      path: '/private-resource',
-      data: { password: 'private-payload' },
-    }),
+    fake.status(
+      catalogEndpoints.updatePrice.request(
+        { id: 'private-resource' },
+        { data: { password: 'private-payload' } },
+      ),
+    ),
   ).rejects.toThrow(
-    /^POST \(unclassified\): network requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=object$/,
+    /^PATCH \/products\/:id: network requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=object$/,
   );
 });
 

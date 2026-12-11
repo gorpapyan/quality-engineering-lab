@@ -3,31 +3,15 @@ import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { z } from 'zod';
 
+import { isEndpointRequest, type EndpointMethod, type RequestSpec } from './endpoint.js';
 import { releaseAfter } from './resource.js';
 import { diagnosticRunId } from './run-id.js';
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 type ResponseHandle = Pick<APIResponse, 'status' | 'json' | 'dispose'>;
 type RequestContext = {
   fetch(path: string, options: Parameters<APIRequestContext['fetch']>[1]): Promise<ResponseHandle>;
 };
 
-export type RequestSpec = Readonly<{
-  method: Method;
-  route: string;
-  path: string;
-  data?: unknown;
-  idempotencyKey?: string;
-}>;
-
-const knownRoutes = new Set([
-  '/products/:id',
-  '/__test/tenants',
-  '/__test/tenants/:id',
-  '/webhooks/payments',
-  '/orders',
-  '/orders/:id',
-]);
 export type TransportFailure =
   'network' | 'unexpected-status' | 'invalid-json' | 'invalid-contract' | 'cleanup';
 
@@ -36,7 +20,7 @@ type PayloadShape = 'none' | 'array' | 'object' | 'scalar';
 export type RequestEvidence = Readonly<{
   runId: string;
   requestId: string;
-  method: Method | 'unknown';
+  method: EndpointMethod;
   route: string;
   payloadShape: PayloadShape;
 }>;
@@ -46,12 +30,8 @@ function requestEvidence(request: RequestSpec): RequestEvidence {
   return Object.freeze({
     runId: diagnosticRunId,
     requestId: randomUUID(),
-    method: (['GET', 'POST', 'PATCH', 'DELETE'] as const).some(
-      (method) => method === request.method,
-    )
-      ? request.method
-      : 'unknown',
-    route: knownRoutes.has(request.route) ? request.route : '(unclassified)',
+    method: request.method,
+    route: request.route,
     payloadShape:
       data === undefined
         ? 'none'
@@ -83,14 +63,6 @@ export class TransportError extends Error {
     this.status = safeStatus;
     this.evidence = evidence;
   }
-}
-
-/** Identifier segments are never accepted as paths or encoded path traversal. */
-export function pathSegment(identifier: string): string {
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(identifier)) {
-    throw new Error('Invalid resource identifier');
-  }
-  return identifier;
 }
 
 /** Send same-origin requests without redirect or retry, and dispose every received response. */
@@ -149,8 +121,8 @@ export class Transport {
     request: RequestSpec,
     consume: (response: ResponseHandle, evidence: RequestEvidence) => T | Promise<T>,
   ): Promise<T> {
-    if (!/^\/(?:[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*)?$/.test(request.path)) {
-      throw new Error('Only explicit same-origin API paths are permitted');
+    if (!isEndpointRequest(request)) {
+      throw new Error('Only registered same-origin API endpoint requests are permitted');
     }
 
     const evidence = requestEvidence(request);
