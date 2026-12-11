@@ -1,15 +1,36 @@
 # Risk-based test strategy
 
-| Risk ID    | Requirement                                                                       | Oracle / test                                                                                               |
-| ---------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| CAT-1      | Valid merchant price change persists                                              | UI display, reload, independent API GET                                                                     |
-| CAT-2      | Invalid price rejected without modifying stored price                             | HTTP or UI error and independent GET                                                                        |
-| AUTH-1     | Tenant cannot read/modify another tenant's product                                | Exact 403, owner GET unchanged                                                                              |
-| ORD-1      | Same idempotency key and same product returns same order                          | Stable order ID; duplicate payload mismatch rejected                                                        |
-| PAY-1      | Provider replay does not produce duplicate effect                                 | Same order state and payment effect count remains one                                                       |
-| PAY-2      | Provider failure reports failed order, no duplicate effect                        | Explicit status and count                                                                                   |
-| PAY-4      | Buyer sees pending before delayed provider delivery and can safely retry checkout | Browser creation and replay use same order ID; API and SQL verify pending then paid with exactly one effect |
-| CONTRACT-1 | Contract defines required fields/statuses independent of runtime echo             | OpenAPI baseline, runtime schema and status tests                                                           |
+The versioned [business risk register](../contracts/business-risks.json) records the requirement,
+independent oracle, and expected owning integration specs. It is maintained separately from
+Playwright discovery and therefore cannot be regenerated from a smaller test suite to hide missing
+tests. A test in the API, contract, UI, or journey project must begin its leaf title with one
+registered risk ID and a space. A risk can have multiple file/project owners and multiple distinct
+tests per owner. Registered owner minimums must be met on discovery.
+
+A **discovered** risk has every registered owner present in the selected Playwright inventory. This
+does not mean tests ran or establish quality of coverage. Planned risks (such as provider-outage
+recovery) have a stated gap, remain uncovered, and count in the registered denominator. A discovery
+failure, unregistered risk ID, wrong owner, duplicated test, or missing required owner fails the gate.
+Run `npm run risk:check` for a portable discovery-only report; the quality, merged-summary and
+defect jobs validate their applicable evidence independently.
+
+Controlled defects bind a risk to one API test, one title filter, and one expected failure marker.
+Discovery checks that the filter selects that exact test; the controlled-defect runner consumes the
+same map and compares a clean baseline with the disposable defective version. Selector validation
+probes do not count as controlled SUT defects.
+
+```sh
+mkdir -p .qe
+node node_modules/@playwright/test/cli.js test --list --project=api --project=contracts --project=ui --project=journeys --reporter=json > .qe/discovery.json
+node --import tsx scripts/risk-inventory.ts .qe/discovery.json .qe/risk-coverage.json
+```
+
+Optional `--merged-summary merged-summary.json` validates exact first-attempt green execution
+identities against discovery. Optional `--defect-evidence .qe/defect-evidence.json` checks the
+complete set of confirmed assertion markers against the registry. Supply only evidence from the
+same checkout and execution under review; the report has no external provenance signature. Without
+those inputs the report makes neither execution nor defect-detection claims. Keep the discovery
+and detailed risk report local to the job; they are not covered by the public artifact allowlist.
 
 No fake passing results, no mock core business logic. Third-party payment delivery is a controlled
 simulator. Unit and framework tests cover configuration, contracts, lifecycle and diagnostics.

@@ -3,29 +3,9 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
-const cases = [
-  { defect: 'price-not-persisted', grep: 'CAT-1 price persists', marker: 'CAT-1 durable price' },
-  {
-    defect: 'authorization-status-drift',
-    grep: 'AUTH-1 cross-tenant',
-    marker: 'AUTH-1 GET denial',
-  },
-  {
-    defect: 'duplicate-payment-effect',
-    grep: 'PAY-1 duplicate provider',
-    marker: 'PAY-1 unique payment effect',
-  },
-  {
-    defect: 'order-replay-creates-duplicate',
-    grep: 'ORD-1 concurrent order retry',
-    marker: 'ORD-1 same order ID on replay',
-  },
-  {
-    defect: 'pending-after-failed-payment',
-    grep: 'PAY-2 failed payment callback',
-    marker: 'PAY-2 persisted failed status',
-  },
-] as const;
+import { loadRiskManifest } from './risk-inventory.ts';
+
+const { defects: cases } = await loadRiskManifest();
 const result = z.object({
   status: z.string(),
   errors: z.array(z.object({ message: z.string().optional() })).default([]),
@@ -42,15 +22,25 @@ const reportSchema = z.object({
 });
 const specSchema = z.object({
   specs: z
-    .array(z.object({ title: z.string(), tests: z.array(z.object({ results: z.array(result) })) }))
+    .array(
+      z.object({
+        title: z.string(),
+        file: z.string(),
+        tests: z.array(z.object({ results: z.array(result) })),
+      }),
+    )
     .optional(),
   suites: z.array(z.unknown()).optional(),
 });
-function results(suites: unknown[]): Array<z.infer<typeof result>> {
+function results(
+  suites: unknown[],
+): Array<z.infer<typeof result> & { file: string; title: string }> {
   return suites.flatMap((entry) => {
     const s = specSchema.parse(entry);
     return [
-      ...(s.specs ?? []).flatMap((spec) => spec.tests.flatMap((test) => test.results)),
+      ...(s.specs ?? []).flatMap(({ file, title, tests }) =>
+        tests.flatMap((test) => test.results.map((attempt) => ({ ...attempt, file, title }))),
+      ),
       ...results(s.suites ?? []),
     ];
   });
@@ -94,13 +84,20 @@ for (const scenario of cases) {
     if (report.errors.length || attempts.length !== 1 || report.stats.skipped || report.stats.flaky)
       throw new Error(`Unreliable evidence: ${scenario.defect} ${variant}`);
     const attempt = attempts[0];
+    if (
+      !attempt ||
+      attempt.file !== scenario.file ||
+      !attempt.title.startsWith(`${scenario.riskId} `) ||
+      !attempt.title.includes(scenario.grep)
+    )
+      throw new Error(`Controlled defect selected a different spec: ${scenario.defect} ${variant}`);
     if (variant === 'baseline') {
-      if (run.status !== 0 || attempt?.status !== 'passed' || report.stats.expected !== 1)
+      if (run.status !== 0 || attempt.status !== 'passed' || report.stats.expected !== 1)
         throw new Error(`Baseline did not pass: ${scenario.defect}`);
     } else {
       if (
         run.status !== 1 ||
-        attempt?.status !== 'failed' ||
+        attempt.status !== 'failed' ||
         report.stats.unexpected !== 1 ||
         attempt.errors.length !== 1 ||
         !attempt.errors[0]?.message?.includes(scenario.marker)

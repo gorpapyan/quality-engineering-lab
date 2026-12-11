@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { isBuiltin } from 'node:module';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
@@ -61,6 +62,15 @@ export function violations(edges: readonly Edge[]): string[] {
     if (a === 'src/domains' && b === 'src/domains' && from.split('/')[2] !== to.split('/')[2]) {
       problems.push(`Cross-domain dependency: ${from} -> ${to}`);
     }
+    if (
+      a === 'src/domains' &&
+      from.endsWith('.client.ts') &&
+      b === 'src/core' &&
+      to !== 'src/core/transport.ts' &&
+      to !== 'src/core/endpoint.ts'
+    ) {
+      problems.push(`Domain client must acquire requests through Transport: ${from} -> ${to}`);
+    }
     const selectorPath = /^src\/(?:ui\/|domains\/[^/]+\/).*\.selectors\.ts$/u;
     const isSelector = selectorPath.test(to);
     if (selectorPath.test(from) && !isSelector) {
@@ -101,14 +111,104 @@ async function collect(dir: string): Promise<string[]> {
     if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) list.push(...(await collect(path)));
-    else if (path.endsWith('.ts')) list.push(path);
+    else if (/\.[cm]?[jt]sx?$/u.test(path)) list.push(path);
   }
   return list;
 }
+/** Resolve and classify actual source edges, including aliases and type-only references. */
+export function inspectModuleSource(
+  source: ts.SourceFile,
+  projectRoot: string,
+  files: ReadonlySet<string>,
+  options: ts.CompilerOptions,
+  cache?: ts.ModuleResolutionCache,
+): { edges: Edge[]; problems: string[] } {
+  const edges: Edge[] = [];
+  const problems: string[] = [];
+  const display = (file: string): string => relative(projectRoot, file).split(sep).join('/');
+  const from = display(source.fileName);
+  function add(specifier: string): void {
+    if (isBuiltin(specifier)) return;
+    const resolved = ts.resolveModuleName(
+      specifier,
+      source.fileName,
+      options,
+      ts.sys,
+      cache,
+      undefined,
+      ts.ModuleKind.ESNext,
+    ).resolvedModule;
+    if (!resolved) {
+      problems.push(`Unresolved module: ${from} -> ${specifier}`);
+      return;
+    }
+    const target = resolve(resolved.resolvedFileName);
+    if (files.has(target)) {
+      edges.push({ from, to: display(target) });
+      return;
+    }
+    const path = display(target);
+    if (resolved.isExternalLibraryImport && !specifier.startsWith('.') && !isAbsolute(specifier))
+      return;
+    if (path.startsWith('contracts/') && target.endsWith('.json')) {
+      edges.push({ from, to: path });
+      return;
+    }
+    problems.push(`Module outside the architecture inventory: ${from} -> ${specifier}`);
+  }
+  function walk(node: ts.Node): void {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    )
+      add(node.moduleSpecifier.text);
+    if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteral(node.argument.literal)
+    )
+      add(node.argument.literal.text);
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+      problems.push(`CommonJS import is not allowed: ${from}`);
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [specifier] = node.arguments;
+      if (specifier && ts.isStringLiteralLike(specifier)) add(specifier.text);
+      else problems.push(`Nonliteral dynamic import: ${from}`);
+    }
+    if (ts.isIdentifier(node) && (node.text === 'require' || node.text === 'createRequire')) {
+      const parent = node.parent;
+      if (
+        (ts.isCallExpression(parent) && parent.expression === node) ||
+        (ts.isImportSpecifier(parent) && (parent.propertyName ?? parent.name) === node) ||
+        (ts.isVariableDeclaration(parent) && parent.initializer === node)
+      )
+        problems.push(`CommonJS loading is not allowed: ${from}`);
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ((ts.isPropertyAccessExpression(node.expression) &&
+        /^(?:require|createRequire)$/u.test(node.expression.name.text)) ||
+        (ts.isElementAccessExpression(node.expression) &&
+          ts.isStringLiteralLike(node.expression.argumentExpression) &&
+          /^(?:require|createRequire)$/u.test(node.expression.argumentExpression.text)))
+    )
+      problems.push(`CommonJS loading is not allowed: ${from}`);
+    ts.forEachChild(node, walk);
+  }
+  walk(source);
+  return { edges, problems };
+}
+
 export async function checkArchitecture(): Promise<string[]> {
   const dirs = ['src', 'apps', 'agents', 'evals', 'tests', 'scripts', 'infra'];
   const files = (await Promise.all(dirs.map((dir) => collect(join(root, dir))))).flat();
   const names = new Set(files);
+  const config = ts.readConfigFile(join(root, 'tsconfig.json'), (file) => ts.sys.readFile(file));
+  if (config.error) return ['Unable to read architecture compiler options'];
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
+  if (parsed.errors.length) return ['Unable to parse architecture compiler options'];
+  const cache = ts.createModuleResolutionCache(root, (name) => name, parsed.options);
   const edges: Edge[] = [];
   const problems: string[] = [];
   for (const file of files) {
@@ -118,32 +218,9 @@ export async function checkArchitecture(): Promise<string[]> {
       ts.ScriptTarget.Latest,
       true,
     );
-    const from = relative(root, file).split(sep).join('/');
-    function add(specifier: string): void {
-      if (!specifier.startsWith('.')) return;
-      const target = resolve(dirname(file), specifier.replace(/\.js$/u, '.ts'));
-      if (!names.has(target)) {
-        if (!target.endsWith('.json'))
-          problems.push(`Unresolved local module: ${from} -> ${specifier}`);
-        return;
-      }
-      edges.push({ from, to: relative(root, target).split(sep).join('/') });
-    }
-    function walk(node: ts.Node): void {
-      if (
-        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-        node.moduleSpecifier &&
-        ts.isStringLiteral(node.moduleSpecifier)
-      )
-        add(node.moduleSpecifier.text);
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        const arg = node.arguments[0];
-        if (arg && ts.isStringLiteral(arg)) add(arg.text);
-        else problems.push(`Nonliteral dynamic import: ${from}`);
-      }
-      ts.forEachChild(node, walk);
-    }
-    walk(source);
+    const inspected = inspectModuleSource(source, root, names, parsed.options, cache);
+    edges.push(...inspected.edges);
+    problems.push(...inspected.problems);
   }
   return [...problems, ...violations(edges)];
 }

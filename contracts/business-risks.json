@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "risks": [
+    {
+      "id": "CAT-1",
+      "statement": "A valid merchant price change persists",
+      "oracle": "Reload and independent API GET",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/catalog.spec.ts",
+          "minTests": 1
+        },
+        {
+          "project": "ui",
+          "file": "ui/catalog.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "CAT-2",
+      "statement": "An invalid price leaves the stored price unchanged",
+      "oracle": "Error plus independent GET confirming the original price",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/catalog.spec.ts",
+          "minTests": 1
+        },
+        {
+          "project": "ui",
+          "file": "ui/catalog.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "AUTH-1",
+      "statement": "A merchant cannot read or change another tenant’s product",
+      "oracle": "Exact 403 and unchanged owner record",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/catalog.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "ORD-1",
+      "statement": "Concurrent order retries with the same idempotency key identify one order",
+      "oracle": "Identical order IDs across concurrent requests and expected pending status and price",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "PAY-1",
+      "statement": "A duplicate provider callback produces one payment effect",
+      "oracle": "Independent SQL effect count remains one",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "PAY-2",
+      "statement": "Failed payment remains failed and produces one effect across duplicate delivery",
+      "oracle": "API status plus independent SQL status and effect count",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "PAY-3",
+      "statement": "A conflicting provider replay cannot change terminal payment state",
+      "oracle": "Conflicting status rejected and terminal state preserved",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "PAY-4",
+      "statement": "Buyer can retry pending checkout and observe delayed payment",
+      "oracle": "Same order ID then independent paid state with one effect",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/buyer-checkout.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT-1",
+      "statement": "Product response matches the reviewed contract",
+      "oracle": "Independent OpenAPI validator accepts actual response and rejects a fixture with incorrect field type",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "contracts",
+          "file": "contracts/openapi.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT-2",
+      "statement": "Invalid product update matches the reviewed error envelope",
+      "oracle": "Exact status and independent error response schema",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "contracts",
+          "file": "contracts/openapi.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT-3",
+      "statement": "Order response matches the reviewed order schema",
+      "oracle": "Independent OpenAPI validator of actual order response",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "contracts",
+          "file": "contracts/openapi.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "A11Y-1",
+      "statement": "Merchant product editor has no serious or critical automated accessibility violations",
+      "oracle": "Scoped accessibility scan reports no serious or critical violations",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/accessibility.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "PERF-1",
+      "statement": "Local readiness responds within a smoke budget",
+      "oracle": "Bounded single-request timing; not a load or SLA guarantee",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/performance-smoke.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "JOURNEY-1",
+      "statement": "A merchant price update is reflected in a paid buyer order",
+      "oracle": "Browser display and independent order read with price, paid state, and one event",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "journeys",
+          "file": "journeys/catalog-order.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "ROLE-1",
+      "statement": "Merchant and buyer browser sessions remain isolated while observing shared business state",
+      "oracle": "Independent contexts and same-origin storage canaries; merchant price and buyer checkout verified through API and SQL",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "journeys",
+          "file": "journeys/role-isolation.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "UI-CONTRACT-1",
+      "statement": "Critical merchant and buyer selectors have exactly one intended match",
+      "oracle": "Live exact-count assertions and independent markup controls that reject missing and duplicate matches",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/selector-contracts.spec.ts",
+          "minTests": 2
+        }
+      ]
+    },
+    {
+      "id": "PAY-5",
+      "statement": "Payment callback retry after a provider outage recovers without a duplicate effect",
+      "oracle": "Controlled outage and recovery with independent final order state and effect count",
+      "status": "planned",
+      "reason": "Retry scheduling and provider outage recovery are outside the current synthetic workflow"
+    }
+  ],
+  "defects": [
+    {
+      "defect": "price-not-persisted",
+      "riskId": "CAT-1",
+      "file": "api/catalog.spec.ts",
+      "grep": "CAT-1 price persists",
+      "marker": "CAT-1 durable price"
+    },
+    {
+      "defect": "authorization-status-drift",
+      "riskId": "AUTH-1",
+      "file": "api/catalog.spec.ts",
+      "grep": "AUTH-1 cross-tenant",
+      "marker": "AUTH-1 GET denial"
+    },
+    {
+      "defect": "duplicate-payment-effect",
+      "riskId": "PAY-1",
+      "file": "api/orders.spec.ts",
+      "grep": "PAY-1 duplicate provider",
+      "marker": "PAY-1 unique payment effect"
+    },
+    {
+      "defect": "order-replay-creates-duplicate",
+      "riskId": "ORD-1",
+      "file": "api/orders.spec.ts",
+      "grep": "ORD-1 concurrent order retry",
+      "marker": "ORD-1 same order ID on replay"
+    },
+    {
+      "defect": "pending-after-failed-payment",
+      "riskId": "PAY-2",
+      "file": "api/orders.spec.ts",
+      "grep": "PAY-2 failed payment callback",
+      "marker": "PAY-2 persisted failed status"
+    }
+  ]
+}

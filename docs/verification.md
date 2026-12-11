@@ -1,5 +1,50 @@
 # Verification evidence
 
+## Verified mainline snapshot (PRs #10–#12)
+
+The last completed mainline selector-governance snapshot is commit
+`ff9333c50997dc5222131d49854eb7cbfd239a76`, merged December 11, 2026 UTC
+after exact-candidate hosted checks succeeded. This is not a new version tag.
+
+| Evidence                                                                                                         | Observed result                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Main push quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48863552729)           | 87 framework, 52 agent and 16 integration checks (155 total); exact 16-test inventory, zero test-owned DB rows, no exemptions               |
+| [Official cross-browser workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862223908) | 12 Chromium, Firefox and WebKit checks passed; zero residual rows                                                                           |
+| [PR quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862085732)                  | 21 seeded lint violations, 2 positive controls and 4 compiler diagnostics; 5/5 selected business defects detected at the intended assertion |
+| [Offline study](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862085874)                   | 48 isolated invocations, 36 known-good passes, 12 precise controlled fault detections, zero external model calls and spend                  |
+
+The verified candidate exactly matched merged main by GitHub commit comparison.
+PR #11 added executable lint, documentation and compiler controls; PR #12
+migrated all 17 existing locator constructions and enforced imported selector
+value provenance. The raw business oracles remain independent. The controlled
+faults and fixture-provider study demonstrate test sensitivity and evaluation
+mechanics, not general AI accuracy. Real two-person rubric calibration, live
+model evaluation and actual staging remain unperformed. The legacy v0.1.0 tag
+and its evidence pack are unchanged.
+
+## Six-improvement local candidate
+
+Local offline verification of the follow-up candidate on December 12, 2026 Armenia time
+completed with 109 framework, 52 agent and 19 integration checks (180 total). The two
+integration shards passed 10 and 9 first attempts respectively, reconciled exactly to the
+independently discovered 19-test inventory, and each left zero test-owned database rows.
+The 16 discovered registered risks are supported by green observed execution; the planned
+provider-outage recovery risk remains uncovered (16/17 in scope). All five registered
+controlled defects were detected for their intended assertions, and the risk evidence gate
+reconciled their markers. The locator missing/duplicate exercises are separate controls,
+not extra controlled business defects.
+
+The local UI runs used fallback Chromium from the previously installed isolated package.
+The two-role UI journey proved independent contexts, same-origin storage/cookie markers
+and shared business outcomes with independent API/SQL checks. Static gates accepted the
+strengthened typed endpoint, fixture, assertion, naming, import and module-resolution
+rules; regression probes verified both accepted and rejected examples. The original 21
+lint-negative probes and four compiler diagnostics remain active. Repository
+secret-history screening passed. No live model call or staging deployment occurred.
+Hosted three-engine and offline execution evidence for this follow-up remains a separate gate.
+
+## Historical local verification
+
 Measured December 11, 2026 from a separate local clone of the implementation commit.
 Node 24.24.0, Playwright 1.66.0, PostgreSQL 18.7. The official browser CDN returned HTTP 403
 in this environment, so Chromium UI checks were executed using an independently installed

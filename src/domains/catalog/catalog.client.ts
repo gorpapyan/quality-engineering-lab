@@ -1,4 +1,5 @@
-import { pathSegment, type Transport } from '../../core/transport.js';
+import type { Transport } from '../../core/transport.js';
+import { catalogEndpoints } from './catalog.endpoints.js';
 import { productSchema, type Product } from './product.schema.js';
 
 export class CatalogClient {
@@ -25,14 +26,10 @@ export class CatalogClient {
   }
 
   #get(productId: string) {
-    return {
-      method: 'GET',
-      route: '/products/:id',
-      path: `/products/${pathSegment(productId)}`,
-    } as const;
+    return catalogEndpoints.getProduct.request({ id: productId });
   }
 
   #update(productId: string, priceInCents: number) {
-    return { ...this.#get(productId), method: 'PATCH', data: { priceInCents } } as const;
+    return catalogEndpoints.updatePrice.request({ id: productId }, { data: { priceInCents } });
   }
 }

@@ -18,14 +18,15 @@ architecture exists, not simply how many tests it contains.
 
 ## Why this framework
 
-- Domain-oriented page components, typed API clients, independent Zod/OpenAPI contracts and scoped fixtures.
-- Test-owned data, immutable credentials, parallel execution and an independent SQL cleanup audit.
-- Controlled defect variants demonstrate whether critical tests actually detect broken behavior.
-- CI enforces static checks, framework tests, sharded integration jobs, exact inventory reconciliation, controlled defect detection and scheduled browser compatibility. Retained reports contain screened metadata only.
+- Domain-oriented page components, shared and domain-owned selector modules, typed API clients, independent Zod/OpenAPI contracts and scoped fixtures.
+- Test-owned data, capability-specific API sessions, independent merchant/buyer browser contexts, parallel execution and independent SQL cleanup audits.
+- A versioned risk register distinguishes discovered coverage, observed execution, uncovered risks, and controlled defect detection.
+- CI enforces naming, import grouping, selector and implementation boundaries, framework tests, risk ownership, sharded integration, exact inventory reconciliation, controlled defects and scheduled browser compatibility. Retained reports contain screened metadata only.
 - Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-pass and role-separated workflows exercise the same tasks; the executable evaluator runs bounded plans against the correct and deliberately defective lab.
 
 For a code-level explanation of patterns and tradeoffs, see [design patterns](docs/design-patterns.md).
 The first release has a [reviewable evidence pack](docs/evidence/release-v0.1.0.md) linked to its exact CI runs.
+The latest verified mainline snapshot is recorded in [verification evidence](docs/verification.md).
 
 ## Quick start
 
@@ -50,6 +51,7 @@ Useful commands:
 | Command                          | Purpose                                                                                               |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | npm run verify                   | formatting, lint, types, dependency graph, negative lint fixtures, framework and offline agent checks |
+| npm run risk:check               | discover and validate the independent risk register; show uncovered risks                             |
 | npm run test:api                 | API and independent OpenAPI response checks                                                           |
 | npm run test:ui                  | UI and UI-to-API business journeys, accessibility smoke                                               |
 | npm test -- --workers=1          | serial diagnostic run                                                                                 |
@@ -76,13 +78,14 @@ production or shared environments.
 ```text
 apps/api/           independent SUT and SQL migrations
 src/core/           config, safe transport, resource lifecycle, bounded polling
-src/domains/        page/components, clients, schemas
+src/domains/        page/components, clients, schemas, endpoint and selector contracts
+src/ui/             shared UI selector contracts
 src/data/           test data factory and cleanup
 src/workflows/      narrow cross-domain business actions
 src/adapters/       scoped read-only independent database checks
 src/fixtures/       dependency injection and test-scoped composition
 tests/              framework, API, contract, UI, journey and agent checks
-contracts/          reviewed OpenAPI baseline
+contracts/          independent OpenAPI baseline and business risk register
 infra/              disposable runtime lifecycle; PostgreSQL service template
 agents/, evals/     optional AI protocol, structured artifacts and benchmark
 scripts/            architecture and evidence checks
@@ -93,6 +96,7 @@ Read [architecture](docs/architecture.md), [coding standards](docs/coding-standa
 [test strategy](docs/test-strategy.md), [fixture extension guide](src/fixtures/README.md),
 [agent workflow](agents/README.md) and [evaluation](evals/README.md).
 See the [offline benchmark corpus](docs/offline-corpus.md) and [blinded human-review workflow](docs/calibration.md) for review safeguards.
+See [role browser isolation](docs/role-isolation.md), [runtime selector contracts](docs/selector-runtime.md), and [domain endpoints](docs/api-endpoints.md).
 Read [reporting and failure signals](docs/reporting.md), [verification evidence](docs/verification.md) for observed results and limitations, and the [operations runbook](docs/runbook.md) for failure triage and recovery.
 
 ## Safety and evidence

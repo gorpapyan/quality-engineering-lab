@@ -7,7 +7,7 @@ import { expect, test } from '../../src/fixtures/test.fixture.js';
 test.use({ trace: 'off' });
 
 test('PAY-4 browser checkout retries the same order and shows a delayed payment after refresh', async ({
-  page,
+  buyerBrowserPage,
   tenant,
   product,
   buyerPage,
@@ -16,7 +16,7 @@ test('PAY-4 browser checkout retries the same order and shows a delayed payment 
   databaseVerifier,
 }) => {
   const [creation] = await Promise.all([
-    page.waitForResponse(
+    buyerBrowserPage.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/orders' && response.request().method() === 'POST',
     ),
@@ -31,7 +31,7 @@ test('PAY-4 browser checkout retries the same order and shows a delayed payment 
   await buyerPage.reload();
   await expect(buyerPage.status).toHaveText('pending');
   const [replay] = await Promise.all([
-    page.waitForResponse(
+    buyerBrowserPage.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/orders' && response.request().method() === 'POST',
     ),

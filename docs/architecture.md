@@ -14,9 +14,13 @@ flowchart TD
   Fixtures --> Domains
   Workflows --> Domains
   Domains --> Core
+  Domains --> Endpoints[Domain endpoint contracts]
+  Endpoints --> Core
   Core --> HTTP[HTTP transport]
   Domains --> SharedUI[Shared UI selectors]
   Domains --> Browser[Browser]
+  Fixtures --> Roles[Isolated browser roles]
+  Roles --> Browser
   Browser --> SUT
   HTTP --> SUT
   SUT --> PostgreSQL
@@ -26,12 +30,17 @@ Page/component objects contain interactions and construct locators using their o
 contracts or the independent shared UI selector module. UI selectors are constants, not locators
 or browser state; core transport, API clients, factories and the SUT do not depend on them.
 Tests use page/component actions by default, with named selector values allowed in UI/journey
-specs where a page abstraction is not warranted. Typed clients own protocol and validation.
+specs where a page abstraction is not warranted. Typed clients own protocol and validation;
+static endpoint contracts are defined per domain and construct bounded opaque same-origin requests.
+The generic transport does not depend on domain modules. Role fixtures create and dispose separate
+merchant and buyer browser contexts with empty storage, while the backend state is deliberately shared.
 Small factories build owned test data; fixture scope controls lifetime and cleanup. Workflows compose
 domain actions but business assertions remain in tests. Do not use mutable singletons, giant base
 classes or generic Playwright clones. Use an adapter or strategy only when a boundary or alternate
 implementation is real. Decorate diagnostics without changing HTTP semantics. Agent transitions
-are deterministic, with explicit approval gates.
+are deterministic, with explicit approval gates. The independent risk register maps discovered
+business tests to owned risks and selected controlled defects, then reconciles separately observed
+execution evidence. It does not infer passing coverage from a title.
 
 ## Execution boundary
 

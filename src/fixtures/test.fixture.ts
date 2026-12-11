@@ -1,7 +1,6 @@
-import { test as base } from '@playwright/test';
-import { MarketplaceDbVerifier } from '../adapters/marketplace-db.js';
-import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
+import { test as base, type Page } from '@playwright/test';
 
+import { MarketplaceDbVerifier } from '../adapters/marketplace-db.js';
 import { readConfig, requireLocalCapability, type FrameworkConfig } from '../core/config.js';
 import { withTransport } from '../core/context.js';
 import { diagnosticRunId } from '../core/run-id.js';
@@ -14,6 +13,8 @@ import { BuyerPage } from '../domains/orders/buyer.page.js';
 import { ProviderClient } from '../domains/payments/provider.client.js';
 import { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
+import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
+import { withRoleBrowserPage } from './role-browser.js';
 import { identifyTest, type TestIdentity } from './test-identity.js';
 
 type Fixtures = {
@@ -25,8 +26,10 @@ type Fixtures = {
   product: Product;
   catalogClient: CatalogClient;
   buyerClient: BuyerClient;
+  buyerBrowserPage: Page;
   buyerPage: BuyerPage;
   providerClient: ProviderClient;
+  merchantBrowserPage: Page;
   catalogPage: CatalogPage;
   checkoutWorkflow: CheckoutWorkflow;
   databaseVerifier: MarketplaceDbVerifier;
@@ -112,13 +115,19 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await verifier.close();
     }
   },
-  buyerPage: async ({ page, tenant }, use) => {
-    const buyerPage = new BuyerPage(page);
+  buyerBrowserPage: async ({ browser, frameworkConfig }, use) => {
+    await withRoleBrowserPage(browser, frameworkConfig.baseURL, use);
+  },
+  merchantBrowserPage: async ({ browser, frameworkConfig }, use) => {
+    await withRoleBrowserPage(browser, frameworkConfig.baseURL, use);
+  },
+  buyerPage: async ({ buyerBrowserPage, tenant }, use) => {
+    const buyerPage = new BuyerPage(buyerBrowserPage);
     await buyerPage.open(tenant.buyerToken);
     await use(buyerPage);
   },
-  catalogPage: async ({ page, tenant }, use) => {
-    const catalogPage = new CatalogPage(page);
+  catalogPage: async ({ merchantBrowserPage, tenant }, use) => {
+    const catalogPage = new CatalogPage(merchantBrowserPage);
     await catalogPage.open(tenant.merchantToken, tenant.productId);
     await use(catalogPage);
   },
