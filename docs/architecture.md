@@ -40,3 +40,28 @@ permission to mutate remote systems.
 ## Explicit read-only staging smoke
 
 The staging health adapter is a separate, opt-in capability: the exact HTTPS origin must match an explicitly configured allowlist. It exposes only GET /health, refuses redirects, preserves TLS verification, validates the response and cannot use local fixture/provider/database credentials. The staging project cannot be mixed with local tests. The optional smoke requires an actual authorized target; configuration tests do not establish live external availability.
+
+## Executable AI-assisted test design
+
+The optional declarative evaluation uses the coordinator/provider boundary for proposed test designs,
+not arbitrary TypeScript patches. A bounded, typed plan describes permitted marketplace operations
+and assertions. Trusted code validates the plan and executes the fixed operations against a new
+disposable lab. The evaluator privately chooses the known-good or controlled-defect variant;
+the proposal has no capability to select a variant, target, credential or executable command.
+
+```mermaid
+flowchart LR
+  A[Approved synthetic requirements] --> B[Single-pass or role-separated proposal]
+  B --> C{Strict declarative plan}
+  C -->|Rejected| R[Count rejected task]
+  C -->|Valid| D[Trusted fixed runner]
+  E[Independent task rubric] --> D
+  D --> F[Fresh correct and defective labs]
+  F --> G[Observed assertions and cleanup]
+  G --> H[Independent score and complete denominator]
+```
+
+A fixture-provider execution demonstrates the evaluator and test sensitivity. It does not establish
+that a live model produced good tests. A live comparison requires separate explicit model/budget
+approval and provider access, the same task and limits per arm, and a reviewed holdout set kept
+outside the model's context. The normal Playwright test suite never calls the provider.

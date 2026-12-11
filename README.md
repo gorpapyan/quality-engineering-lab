@@ -10,7 +10,7 @@ a controlled payment simulator. It demonstrates architecture and evidence, not p
 - Test-owned data, immutable credentials, parallel execution and an independent SQL cleanup audit.
 - Controlled defect variants demonstrate whether critical tests actually detect broken behavior.
 - CI enforces static checks, framework tests, sharded integration jobs, exact inventory reconciliation, controlled defect detection and scheduled browser compatibility. Retained reports contain screened metadata only.
-- Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-agent and role-separated workflows exercise the same held-out tasks.
+- Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-pass and role-separated workflows exercise the same tasks; the executable evaluator runs bounded plans against the correct and deliberately defective lab.
 
 ## Quick start
 
@@ -39,6 +39,7 @@ Useful commands:
 | npm run test:ui         | UI and UI-to-API business journeys, accessibility smoke                                               |
 | npm test -- --workers=1 | serial diagnostic run                                                                                 |
 | npm test -- --shard=1/2 | a shard with its own disposable database                                                              |
+| npm run eval:execute    | Real disposable-lab execution of scripted declarative plans; no provider credentials required         |
 | npm run eval:compare    | Offline-only comparative harness; not evidence of live model performance                              |
 | npm run verify:defects  | known-good vs seeded defect runs; fails if detection evidence is wrong                                |
 | npm run serve:dev       | manual local demonstration on 127.0.0.1:3100                                                          |
