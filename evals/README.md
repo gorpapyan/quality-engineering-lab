@@ -84,3 +84,23 @@ architecture or executed tests. The checked-in labels are public, not blind.
    infrastructure errors and timeouts separately without dropping tasks from the denominator.
 
 The live entry point accepts a strictly validated, hash-bound external dataset with all three supported controlled defects; only requirement data reaches the provider. A different file requires new approval. See the [live protocol](../docs/live-evaluation.md). No independent human ratings, live model comparison or genuine blind evaluation have been performed.
+
+## Repeatability and independent review (offline)
+
+```sh
+npm run eval:study -- --repeat 2
+```
+
+The study repeats both scripted workflows over the same public three-task dataset in two
+complete samples. It preserves the task denominator, expected and observed known-good and defect
+runs, per-arm fixture calls and runner calls, elapsed observations, per-sample acceptance counts
+and population variance of sample pass rates. It records the checked-out Git revision and
+requires the same clean working tree before and after the study before reporting a pass. The fixture provider has no external
+model calls or model API charges; CI compute and local elapsed time are separate. This checks
+repeatability of the harness and real controlled SUT, not model efficacy or a blind comparison.
+
+Use the [versioned offline corpus](../docs/offline-corpus.md) for negative and positive review
+controls, and the [blinded reviewer calibration workflow](../docs/calibration.md) for subjective
+judgments about oracle independence, justified composition, ownership, isolation and coding
+style. No real human calibration dataset or rating has yet been collected. Do not report fixture
+ratings as human agreement. The default CI and portfolio evidence remain offline-only.

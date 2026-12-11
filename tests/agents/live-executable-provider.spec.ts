@@ -12,6 +12,14 @@ const plan = {
 const bounds = {
   approved: true,
   model,
+  money: {
+    model,
+    priceDate: '2026-12-11',
+    maxSpendMicros: 10_000,
+    inputMicrosPerMillionTokens: 1_000_001,
+    outputMicrosPerMillionTokens: 1_000_001,
+    preflightMicrosPerCall: 3,
+  },
   maxHttpCalls: 8,
   maxRequestBytes: 16_000,
   maxResponseBytes: 12_000,
@@ -76,12 +84,17 @@ test('counts the same prompt before generation and keeps tools and storage disab
     tools: [],
     truncation: 'disabled',
   });
+  expect(first).not.toHaveProperty('money');
+  expect(first).not.toHaveProperty('approval');
   expect(transport.calls[1]?.init).toMatchObject({
     method: 'POST',
     redirect: 'error',
     cache: 'no-store',
   });
-  expect(requestJson(transport.calls[1]?.init)).toMatchObject({
+  const generation = requestJson(transport.calls[1]?.init);
+  expect(generation).not.toHaveProperty('money');
+  expect(generation).not.toHaveProperty('approval');
+  expect(generation).toMatchObject({
     model,
     input: JSON.stringify(request),
     max_output_tokens: 100,
@@ -93,6 +106,7 @@ test('counts the same prompt before generation and keeps tools and storage disab
   });
   expect(provider.usage()).toMatchObject({
     httpCalls: 2,
+    spendReservedMicros: 185,
     inputTokensReserved: 80,
     outputTokensReserved: 100,
     verifiedInputTokens: 80,
@@ -265,4 +279,96 @@ test('rejects malformed JSON and rejects tool-like declarative steps', async () 
   await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
     /^invalid-response$/u,
   );
+});
+
+test('rejects missing, fractional, invalid-date or wrong-model monetary approval before dispatch', () => {
+  const transport = mock();
+  const { money, ...missing } = bounds;
+  for (const approval of [
+    missing,
+    ...[
+      { ...money, model: 'not-the-approved-model' },
+      { ...money, maxSpendMicros: 10.5 },
+      { ...money, priceDate: '2026-02-29' },
+      { ...money, outputMicrosPerMillionTokens: 0 },
+      { ...money, preflightMicrosPerCall: -1 },
+    ].map((invalidMoney) => ({ ...bounds, money: invalidMoney })),
+  ]) {
+    expect(() => liveExecutableProvider({ approval, fetch: transport.fetch })).toThrow(
+      'approval-required',
+    );
+  }
+  expect(transport.calls).toHaveLength(0);
+});
+
+test('blocks token preflight if the minimum proposal cannot fit approved monetary spend', async () => {
+  const transport = mock();
+  const provider = liveExecutableProvider({
+    approval: { ...bounds, money: { ...bounds.money, maxSpendMicros: 105 } },
+    fetch: transport.fetch,
+  });
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    'budget-exceeded',
+  );
+  expect(transport.calls).toHaveLength(0);
+  expect(provider.usage().spendReservedMicros).toBe(0);
+});
+
+test('reserves preflight but blocks generation if exact rounded estimate is too high', async () => {
+  const transport = mock(tokenCount);
+  const provider = liveExecutableProvider({
+    approval: { ...bounds, money: { ...bounds.money, maxSpendMicros: 184 } },
+    fetch: transport.fetch,
+  });
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    'budget-exceeded',
+  );
+  expect(transport.calls).toHaveLength(1);
+  expect(provider.usage()).toMatchObject({ spendReservedMicros: 3, outputTokensReserved: 0 });
+});
+
+test('admits an exact monetary boundary and does not refund unused output', async () => {
+  const transport = mock(tokenCount, () => response(JSON.stringify(plan)));
+  const provider = liveExecutableProvider({
+    approval: { ...bounds, money: { ...bounds.money, maxSpendMicros: 185 } },
+    fetch: transport.fetch,
+  });
+  await expect(provider.propose(request, new AbortController().signal)).resolves.toEqual(plan);
+  expect(provider.usage().spendReservedMicros).toBe(185);
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    'budget-exceeded',
+  );
+  expect(transport.calls).toHaveLength(2);
+});
+
+test('does not refund unknown generation spend or permit another preflight', async () => {
+  const transport = mock(tokenCount, () => Promise.reject(new Error('private transport detail')));
+  const provider = liveExecutableProvider({
+    approval: { ...bounds, money: { ...bounds.money, maxSpendMicros: 185 } },
+    fetch: transport.fetch,
+  });
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    /^network-error$/u,
+  );
+  expect(provider.usage().spendReservedMicros).toBe(185);
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    'budget-exceeded',
+  );
+  expect(transport.calls).toHaveLength(2);
+});
+
+test('reserves before the fake fetch and keeps a failed preflight allowance', async () => {
+  const signals: number[] = [];
+  const provider = liveExecutableProvider({
+    approval: bounds,
+    fetch: () => {
+      signals.push(provider.usage().spendReservedMicros);
+      return Promise.reject(new Error('private transport detail'));
+    },
+  });
+  await expect(provider.propose(request, new AbortController().signal)).rejects.toThrow(
+    /^network-error$/u,
+  );
+  expect(signals).toEqual([3]);
+  expect(provider.usage().spendReservedMicros).toBe(3);
 });

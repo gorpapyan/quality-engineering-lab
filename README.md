@@ -47,17 +47,18 @@ PostgreSQL wrapper has beta-tagged releases; the PostgreSQL engine is a real sta
 
 Useful commands:
 
-| Command                 | Purpose                                                                                               |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| npm run verify          | formatting, lint, types, dependency graph, negative lint fixtures, framework and offline agent checks |
-| npm run test:api        | API and independent OpenAPI response checks                                                           |
-| npm run test:ui         | UI and UI-to-API business journeys, accessibility smoke                                               |
-| npm test -- --workers=1 | serial diagnostic run                                                                                 |
-| npm test -- --shard=1/2 | a shard with its own disposable database                                                              |
-| npm run eval:execute    | Real disposable-lab execution of scripted declarative plans; no provider credentials required         |
-| npm run eval:compare    | Offline-only comparative harness; not evidence of live model performance                              |
-| npm run verify:defects  | known-good vs seeded defect runs; fails if detection evidence is wrong                                |
-| npm run serve:dev       | manual local demonstration on 127.0.0.1:3100                                                          |
+| Command                          | Purpose                                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| npm run verify                   | formatting, lint, types, dependency graph, negative lint fixtures, framework and offline agent checks |
+| npm run test:api                 | API and independent OpenAPI response checks                                                           |
+| npm run test:ui                  | UI and UI-to-API business journeys, accessibility smoke                                               |
+| npm test -- --workers=1          | serial diagnostic run                                                                                 |
+| npm test -- --shard=1/2          | a shard with its own disposable database                                                              |
+| npm run eval:execute             | Real disposable-lab execution of scripted declarative plans; no provider credentials required         |
+| npm run eval:study -- --repeat 2 | Repeatable offline comparison with complete denominators, clean-source and timing evidence            |
+| npm run eval:compare             | Offline-only comparative harness; not evidence of live model performance                              |
+| npm run verify:defects           | known-good vs seeded defect runs; fails if detection evidence is wrong                                |
+| npm run serve:dev                | manual local demonstration on 127.0.0.1:3100                                                          |
 
 `QE_CROSS_BROWSER=1 npm test -- --project=ui-firefox --project=ui-webkit` enables those browser
 projects after the browsers are installed. For a dedicated external local DB (e.g. Docker Compose
@@ -91,6 +92,7 @@ docs/               ADRs, strategy, standards and runbook
 Read [architecture](docs/architecture.md), [coding standards](docs/coding-standards.md),
 [test strategy](docs/test-strategy.md), [fixture extension guide](src/fixtures/README.md),
 [agent workflow](agents/README.md) and [evaluation](evals/README.md).
+See the [offline benchmark corpus](docs/offline-corpus.md) and [blinded human-review workflow](docs/calibration.md) for review safeguards.
 Read [reporting and failure signals](docs/reporting.md), [verification evidence](docs/verification.md) for observed results and limitations, and the [operations runbook](docs/runbook.md) for failure triage and recovery.
 
 ## Safety and evidence

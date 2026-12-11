@@ -9,6 +9,10 @@
   executable-plan adapter remains the sole optional live entry point; it now requires a separately
   reviewed host dataset and exact approved SHA-256.
 - Add an annotated pattern guide and release evidence pack.
+- Expand the versioned offline review corpus, including explicit positive and negative controls.
+- Add blinded, hash-bound reviewer calibration and adjudication tooling without fabricated ratings.
+- Add repeated offline executable studies with observed and expected denominators, plus conservative
+  monetary reservation controls for any separately approved future API experiment.
 
 ## 0.1.0
 
