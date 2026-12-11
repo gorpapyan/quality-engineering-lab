@@ -36,3 +36,7 @@ reset, mutation or destructive cleanup against production or arbitrary remote en
 in the local demo are synthetic and never usable outside loopback. For other deployments, supply
 separate configuration and a deliberately approved data-management adapter; there is no implied
 permission to mutate remote systems.
+
+## Explicit read-only staging smoke
+
+The staging health adapter is a separate, opt-in capability: the exact HTTPS origin must match an explicitly configured allowlist. It exposes only GET /health, refuses redirects, preserves TLS verification, validates the response and cannot use local fixture/provider/database credentials. The staging project cannot be mixed with local tests. The optional smoke requires an actual authorized target; configuration tests do not establish live external availability.

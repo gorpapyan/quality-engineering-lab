@@ -5,10 +5,16 @@ import { startLab } from '../infra/lab.ts';
 const args = process.argv.slice(2);
 const external = process.env.QE_EXTERNAL === '1';
 const selected = args.filter((arg) => arg.startsWith('--project='));
+const staging = selected.includes('--project=staging');
+if (staging && (selected.length !== 1 || process.env.QE_STAGING_MODE !== 'read-only')) {
+  throw new Error('Run the staging project alone with explicit read-only mode');
+}
+if (!staging && process.env.QE_STAGING_MODE !== undefined)
+  throw new Error('Staging mode may run only the staging project');
 const offline =
   selected.length > 0 &&
   selected.every((arg) => arg === '--project=framework' || arg === '--project=agents');
-const lab = external || offline ? undefined : await startLab();
+const lab = external || offline || staging ? undefined : await startLab();
 try {
   const exitCode = await new Promise<number>((resolve, reject) => {
     const child = spawn(

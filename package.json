@@ -18,12 +18,14 @@
     "test:ui": "node --import tsx scripts/run-playwright.ts --project=ui --project=journeys",
     "test": "node --import tsx scripts/run-playwright.ts",
     "serve:dev": "node --import tsx infra/serve.ts",
-    "verify": "npm run toolchain:check && npm run secrets:check && npm run format:check && npm run lint && npm run typecheck && npm run architecture:check && npm run style:verify && npm run test:framework && npm run test:agents",
+    "verify": "npm run toolchain:check && npm run secrets:check && npm run format:check && npm run lint && npm run typecheck && npm run architecture:check && npm run style:verify && npm run contract:check -- contracts/openapi.json contracts/openapi.json && npm run test:framework && npm run test:agents",
     "verify:defects": "node --import tsx scripts/verify-defects.ts",
     "style:verify": "node --import tsx scripts/verify-lint-rules.ts",
     "toolchain:check": "node --import tsx scripts/check-toolchain.ts",
     "secrets:check": "node --import tsx scripts/check-secrets.ts",
-    "eval:compare": "node --import tsx evals/run-comparison.ts"
+    "eval:compare": "node --import tsx evals/run-comparison.ts",
+    "test:staging": "node --import tsx scripts/run-playwright.ts --project=staging",
+    "contract:check": "node --import tsx scripts/check-contract-compatibility.ts"
   },
   "dependencies": {
     "fastify": "5.12.9",

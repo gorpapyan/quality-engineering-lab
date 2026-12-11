@@ -20,3 +20,5 @@ full security assessment or load benchmark.
 
 Defect variants exist only in the disposable SUT and independently change selected behavior.
 Known-good tests must pass; variant tests must fail on the intended assertion, not startup.
+
+The integration merge gate compares every executed project/test ID to an independently generated discovery inventory from the same checkout. Duplicate, missing, unexpected, skipped and flaky results fail; a smaller green shard set is not sufficient.

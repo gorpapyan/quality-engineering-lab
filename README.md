@@ -87,3 +87,16 @@ The optional OpenAI provider is not invoked by normal tests. Offline benchmark r
 workflow controls, not live model accuracy. Hosted CI, cross-browser compatibility and live-model
 comparison require independent verification. No performance or production scalability claim
 is implied by a small local smoke suite.
+
+## Optional read-only staging smoke
+
+Only after an actual staging origin is authorized, configure the exact HTTPS origin and run the isolated project (do not use a real production system or expose test controls):
+
+```bash
+QE_STAGING_MODE=read-only \
+QE_STAGING_URL=https://staging.example.test \
+QE_STAGING_ALLOWED_ORIGIN=https://staging.example.test \
+npm run test:staging
+```
+
+The example domain is a placeholder, not a deployed environment. Local fixture/provider/database credentials are rejected. No staging request is executed by normal CI or local regression runs.

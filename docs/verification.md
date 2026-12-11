@@ -64,3 +64,24 @@ after a reload, and verifies the paid state and exactly one payment effect indep
 The offline agent harness has 12 protocol cases plus three held-out comparison tasks per arm;
 scripted results establish harness mechanics, not comparative model quality. Official browser
 matrix results for this change are pending hosted PR/dispatch verification.
+
+## Contract, shard completeness and staging isolation (proposed)
+
+The follow-up hardens the CI evidence gate:
+
+- OpenAPI compatibility guard: 12 focused tests, including breaking and unsupported changes;
+  the unchanged reviewed baseline passes. It is a conservative supported-subset check, not a
+  substitute for API response validation.
+- Integration discovery inventory: 16 discovered IDs matched 8 + 8 executed shard IDs exactly.
+  Removing one test from an otherwise green shard and reconciling its counters failed the
+  actual merge CLI with one missing test. Duplicate and unexpected identities are also tested.
+- Explicit read-only staging: four configuration/adapter checks cover exact HTTPS allowlist,
+  prohibited local credentials, fixed GET /health, redirects, schema and resource disposal.
+  The explicit staging project was discovered without contacting the placeholder origin;
+  no live staging environment has been authorized or tested.
+- Browser dependency installation and pinned browser download now have separate bounded steps
+  so a stalled runner reports infrastructure failure rather than hanging indefinitely.
+
+The complete local suite passed 68/68 tests with two workers, zero residual database rows,
+strict type/lint/architecture checks and high-confidence source guard. The three established
+defect variants remain detectable. Hosted checks on this follow-up are pending.
