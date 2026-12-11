@@ -85,7 +85,7 @@ The complete local suite passed 68/68 tests with two workers, zero residual data
 strict type/lint/architecture checks and high-confidence source guard. The three established
 defect variants remain detectable. [PR #4 run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48819304246) passed 43 framework checks, 9 agent checks and exact reconciliation of 16 integration IDs. The [main post-merge push](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48820043904) passed quality gates and both shards; the scheduled/manual browser matrix was not invoked on this push.
 
-## Production-readiness extension (candidate)
+## Production-readiness extension (PR #5)
 
 Local December 11 verification used Node 24.24.0, locked dependencies, real disposable PostgreSQL,
 two workers per integration shard and the alternate local Chromium executable described above.
@@ -106,10 +106,12 @@ two workers per integration shard and the alternate local Chromium executable de
 Screened local artifacts: [integration summary](evidence/readiness-summary.json) and
 [controlled defect evidence](evidence/readiness-defects.json). See [reporting](reporting.md)
 for timing semantics and [additional fault cases](evidence/marketplace-defect-extension.md).
-This candidate needs hosted PR verification before any release. The official browser matrix,
-actual staging target and live-model evaluation remain separate checks.
+[Hosted PR #5](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48822939166)
+passed 65 framework, 9 agent and 16 integration checks, exact shard inventory, both zero-row
+cleanup audits, screening gates and all five controlled defects. This is PR-branch evidence;
+release publication and the scheduled/manual browser matrix remain separate.
 
-## Executable agentic QA benchmark (candidate)
+## Executable agentic QA benchmark (PR #6)
 
 The offline fixture-provider benchmark ran the same three order/payment tasks for direct-plan
 and role-separated proposal workflows on December 11. Every candidate executed in a fresh
@@ -138,3 +140,10 @@ execution and grading mechanics, not a live model's capability or the relative v
 roles. No live provider calls, paid tokens, secret holdout or independently calibrated human
 rubric were exercised. See [executable evaluation](../evals/README.md) and
 [live evaluation protocol](live-evaluation.md).
+
+[Hosted quality workflow for PR #6](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48825268641)
+also passed 65 framework, 26 agent and all 16 integration checks, exact shard inventory,
+both zero-row cleanup audits, screened summaries and all five controlled defects.
+The [hosted executable agent workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48825268671)
+passed both fixture comparisons, including 3/3 tasks per executable arm and 12 runner calls per
+arm. These are verified PR-branch results, not yet a release or live-model comparison.

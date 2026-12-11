@@ -4,6 +4,18 @@ A production-oriented Playwright/TypeScript quality engineering framework for a 
 It is independently runnable against a real Fastify REST service, merchant and buyer web UI, PostgreSQL and
 a controlled payment simulator. It demonstrates architecture and evidence, not production traffic.
 
+## Review the engineering decisions
+
+| Evidence to inspect                                          | What it demonstrates                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [Two-minute technical walkthrough](docs/portfolio-review.md) | Payment replay, independent SQL oracle, incomplete-green-run detection and bounded AI test design |
+| [Architecture and design decisions](docs/architecture.md)    | Layer boundaries, disposable runtime and deterministic evaluation                                 |
+| [Verified execution evidence](docs/verification.md)          | Exact measured results, links to hosted CI and limitations                                        |
+| [Runbook and reliability reporting](docs/runbook.md)         | Reproduction, triage, first-attempt and retry evidence                                            |
+
+Start with the payment assertion and the CI inventory gate. Both show why the quality
+architecture exists, not simply how many tests it contains.
+
 ## Why this framework
 
 - Domain-oriented page components, typed API clients, independent Zod/OpenAPI contracts and scoped fixtures.
@@ -100,3 +112,7 @@ npm run test:staging
 ```
 
 The example domain is a placeholder, not a deployed environment. Local fixture/provider/database credentials are rejected. No staging request is executed by normal CI or local regression runs.
+
+## Versioning and contribution
+
+See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [candidate readiness review](docs/release-readiness.md) for the exact checked revision and remaining decisions. The project remains a pre-1.0 reference lab; no production deployment or package release is implied.
