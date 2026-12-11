@@ -51,7 +51,7 @@ test('reports static route and status without body, credential, or resource valu
   );
 
   await expect(fake.json(REQUEST, [200], responseSchema)).rejects.toThrow(
-    /^GET \/products\/:id: invalid-contract status=200 requestId=[a-f\d-]+$/,
+    /^GET \/products\/:id: invalid-contract status=200 requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=none$/,
   );
 });
 
@@ -63,7 +63,7 @@ test('sanitizes transport errors before reporting', async () => {
     250,
   );
   await expect(fake.status(REQUEST)).rejects.toThrow(
-    /^GET \/products\/:id: network requestId=[a-f\d-]+$/,
+    /^GET \/products\/:id: network requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=none$/,
   );
 });
 
@@ -104,4 +104,40 @@ test('rejects absolute, protocol-relative, and traversal requests', async () => 
   }
   expect(() => pathSegment('product/a')).toThrow('Invalid resource identifier');
   expect(requests).toBe(0);
+});
+
+test('rejects unclassified diagnostic labels without leaking path, body, or transport messages', async () => {
+  const fake = new Transport(
+    {
+      fetch: () => Promise.reject(new Error('private upstream failure')),
+    },
+    250,
+  );
+  await expect(
+    fake.status({
+      method: 'POST',
+      route: '/leaked-token',
+      path: '/private-resource',
+      data: { password: 'private-payload' },
+    }),
+  ).rejects.toThrow(
+    /^POST \(unclassified\): network requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=object$/,
+  );
+});
+
+test('distinguishes response cleanup failure without exposing the error', async () => {
+  const fake = new Transport(
+    {
+      fetch: () =>
+        Promise.resolve({
+          status: () => 200,
+          json: () => Promise.resolve({}),
+          dispose: () => Promise.reject(new Error('private cleanup details')),
+        }),
+    },
+    250,
+  );
+  await expect(fake.status(REQUEST)).rejects.toThrow(
+    /^GET \/products\/:id: cleanup requestId=[a-f\d-]+ runId=[a-f\d-]+ payload=none$/,
+  );
 });

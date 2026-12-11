@@ -22,3 +22,16 @@ Defect variants exist only in the disposable SUT and independently change select
 Known-good tests must pass; variant tests must fail on the intended assertion, not startup.
 
 The integration merge gate compares every executed project/test ID to an independently generated discovery inventory from the same checkout. Duplicate, missing, unexpected, skipped and flaky results fail; a smaller green shard set is not sufficient.
+
+## CI lanes
+
+| Lane                    | Trigger                                        | Scope                                                                                                                                             |
+| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fast quality gates      | PR, main, scheduled/manual                     | Toolchain, source/privacy guards, lint, types, architecture, framework and offline agent unit tests; reviewed-base OpenAPI compatibility on PRs.  |
+| Sharded integration     | After quality gates                            | API and contract regression together with Chromium UI smoke and journeys; exact discovery inventory must match executed tests across both shards. |
+| Controlled defects      | After quality gates                            | Expected assertion failures against fresh deliberately defective local applications, with a known-good baseline and cleanup audit.                |
+| Browser compatibility   | Weekday nights and manual runs                 | Chromium, Firefox and WebKit UI smoke. Weekdays balance feedback with CI minutes; use manual dispatch for release candidates.                     |
+| Optional staging health | Explicit local invocation with approved origin | Isolated, read-only HTTPS health check. Never mixed with local suites or included in public CI.                                                   |
+
+Sharding distributes the complete integration inventory, rather than using changed-file heuristics
+to omit checks. A smaller green subset is not equivalent to a complete green run.

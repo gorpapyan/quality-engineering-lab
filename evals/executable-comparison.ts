@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { z } from 'zod';
-import { declarativePlanSchema } from './executable-plan.ts';
+import { declarativePlanSchema, declarativeStepSchema } from './executable-plan.ts';
 import type { DeclarativePlan, DeclarativeStep, DefectName } from './executable-plan.ts';
 import { scoreTestEvidence } from './quality-score.ts';
 import type { Outcome } from './quality-score.ts';
@@ -23,14 +24,82 @@ export type ExecutionRunner = (
   signal: AbortSignal,
 ) => Promise<Outcome>;
 
-type Case = {
-  requirement: ExecutableRequest['requirement'];
-  rubric: {
-    defect: DefectName;
-    expectedFailureId: 'replay-id' | 'payment-effects' | 'order-status';
-    actions: DeclarativeStep[];
-  };
-};
+const caseSchema = z
+  .strictObject({
+    requirement: z.strictObject({
+      id: z.string().regex(/^[A-Z][A-Z0-9-]{0,63}$/u),
+      text: z.string().trim().min(1).max(4_000),
+    }),
+    rubric: z.strictObject({
+      defect: z.enum([
+        'order-replay-creates-duplicate',
+        'duplicate-payment-effect',
+        'pending-after-failed-payment',
+      ]),
+      expectedFailureId: z.enum(['replay-id', 'payment-effects', 'order-status', 'db-payment']),
+      actions: z.array(declarativeStepSchema).min(2).max(16),
+    }),
+  })
+  .superRefine(({ rubric }, context) => {
+    const candidate = declarativePlanSchema.safeParse({ steps: rubric.actions });
+    const matches =
+      rubric.defect === 'order-replay-creates-duplicate'
+        ? rubric.expectedFailureId === 'replay-id' &&
+          rubric.actions.some(({ action }) => action === 'assert-replay-id')
+        : rubric.defect === 'duplicate-payment-effect'
+          ? (rubric.expectedFailureId === 'payment-effects' &&
+              rubric.actions.some(
+                (step) => step.action === 'assert-payment-effects' && step.expected === 1,
+              )) ||
+            (rubric.expectedFailureId === 'db-payment' &&
+              rubric.actions.some(
+                (step) => step.action === 'assert-db-payment' && step.expected.effects === 1,
+              ))
+          : (rubric.expectedFailureId === 'order-status' &&
+              rubric.actions.some(
+                (step) => step.action === 'assert-status' && step.expected === 'failed',
+              )) ||
+            (rubric.expectedFailureId === 'db-payment' &&
+              rubric.actions.some(
+                (step) => step.action === 'assert-db-payment' && step.expected.status === 'failed',
+              ));
+    const exercisesFault =
+      rubric.defect === 'order-replay-creates-duplicate'
+        ? rubric.actions.some(({ action }) => action === 'replay-order')
+        : rubric.defect === 'duplicate-payment-effect'
+          ? rubric.actions.some(({ action }) => action === 'replay-payment') &&
+            rubric.actions.some(
+              (step) => step.action === 'deliver-payment' && step.status === 'paid',
+            )
+          : rubric.actions.some(
+              (step) => step.action === 'deliver-payment' && step.status === 'failed',
+            );
+    if (!candidate.success || !matches || !exercisesFault)
+      context.addIssue({ code: 'custom', message: 'Invalid or incompatible evaluator rubric' });
+  });
+type Case = z.infer<typeof caseSchema>;
+const externalDatasetSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    cases: z.array(caseSchema).min(3).max(12),
+  })
+  .superRefine(({ cases: rows }, context) => {
+    if (
+      new Set(rows.map(({ requirement }) => requirement.id)).size !== rows.length ||
+      new Set(rows.map(({ rubric }) => rubric.defect)).size !== 3
+    )
+      context.addIssue({
+        code: 'custom',
+        message: 'Require unique task IDs and all three controlled defects',
+      });
+  });
+
+/** Validate host-owned held-out data separately from the provider request. */
+export function parseExternalDataset(input: unknown): z.infer<typeof externalDatasetSchema> {
+  const parsed = externalDatasetSchema.safeParse(input);
+  if (!parsed.success) throw new Error('invalid-external-dataset');
+  return parsed.data;
+}
 
 // The provider sees requirement text only. Defect selection and assertion attribution stay host-side.
 const cases: Case[] = [
@@ -133,7 +202,7 @@ type ExecutionAggregate = {
 export type ExecutableReport = {
   mode: ExecutableProvider['mode'];
   modelId: string;
-  dataset: 'executable-lab-v1';
+  dataset: string;
   limits: Limits;
   rows: ExecutionRow[];
   aggregate: ExecutionAggregate[];
@@ -283,10 +352,17 @@ export async function runExecutionComparison(
   provider: ExecutableProvider,
   runner: ExecutionRunner,
   options: Limits = defaults,
+  externalDataset?: unknown,
 ): Promise<ExecutableReport> {
   const limits = limitsSchema.parse(options);
+  const external =
+    externalDataset === undefined ? undefined : parseExternalDataset(externalDataset);
+  const tasks = external?.cases ?? cases;
+  const dataset = external
+    ? `host-dataset-v1:${createHash('sha256').update(JSON.stringify(external)).digest('hex')}`
+    : 'executable-lab-v1';
   const rows: ExecutionRow[] = [];
-  for (const [index, task] of cases.entries()) {
+  for (const [index, task] of tasks.entries()) {
     const arms: ExecutionArm[] =
       index % 2 === 0 ? ['single', 'role-separated'] : ['role-separated', 'single'];
     for (const arm of arms) rows.push(await runArm(arm, task, provider, runner, limits));
@@ -294,7 +370,7 @@ export async function runExecutionComparison(
   return {
     mode: provider.mode,
     modelId: provider.modelId,
-    dataset: 'executable-lab-v1',
+    dataset,
     limits,
     rows,
     aggregate: [aggregate('single', rows), aggregate('role-separated', rows)],

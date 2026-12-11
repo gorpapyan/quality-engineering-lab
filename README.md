@@ -24,6 +24,9 @@ architecture exists, not simply how many tests it contains.
 - CI enforces static checks, framework tests, sharded integration jobs, exact inventory reconciliation, controlled defect detection and scheduled browser compatibility. Retained reports contain screened metadata only.
 - Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-pass and role-separated workflows exercise the same tasks; the executable evaluator runs bounded plans against the correct and deliberately defective lab.
 
+For a code-level explanation of patterns and tradeoffs, see [design patterns](docs/design-patterns.md).
+The first release has a [reviewable evidence pack](docs/evidence/release-v0.1.0.md) linked to its exact CI runs.
+
 ## Quick start
 
 Requirements: Node 24 (see `package.json`), npm, and a supported Playwright browser. Local tests use

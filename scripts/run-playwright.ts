@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { startLab } from '../infra/lab.ts';
@@ -47,6 +48,7 @@ try {
         env: {
           ...process.env,
           QE_EXTERNAL: '1',
+          QE_RUN_ID: randomUUID(),
           ...(lab ? { QE_VERIFY_DB_URL: lab.verifierUrl } : {}),
         },
       },

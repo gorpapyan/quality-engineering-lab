@@ -147,3 +147,41 @@ both zero-row cleanup audits, screened summaries and all five controlled defects
 The [hosted executable agent workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48825268671)
 passed both fixture comparisons, including 3/3 tasks per executable arm and 12 runner calls per
 arm. These are verified PR-branch results, not yet a release or live-model comparison.
+
+## Published v0.1.0 baseline
+
+The [release evidence pack](evidence/release-v0.1.0.md) records the exact MIT-licensed tag,
+final CI, candidate browser and offline evaluation evidence, independent scan and bounded
+public-surface audit. Historic evidence above remains attributed to the measured revisions.
+
+## Plan-closure candidate (local verification)
+
+The integrated candidate extends diagnostics, reliability review, execution identities,
+foundation safeguards, offline evaluation and the separately approved host-dataset contract.
+It leaves the v0.1.0 tag intact.
+
+- Locked dependency installation, strict compilation, lint, formatting and architecture passed.
+  Six deliberate code-style violations were independently rejected by the actual lint rules.
+- Local normal suite: 122/122 checks (73 framework, 33 agent, 16 integration), two workers,
+  zero remaining test-owned rows. UI used the alternate Chromium 158.0.1 executable described
+  above because the official browser CDN returned HTTP 403 locally.
+- Five selected controlled defects were detected at their intended assertions. A separate
+  synthetic CAT-1 failure with opted-in local diagnostics retained a private trace and zero
+  residual rows; the trace was not uploaded.
+- Two independently executed two-shard reliability runs from the reliability package yielded
+  all 32 expected first-attempt passes with zero retries and zero residual rows; the validated
+  history aggregator combines screened reports without treating them as cryptographic provenance.
+- Offline protocol: 15 fixture cases; AST-review controls: ten labeled examples, eight expected
+  findings, no false positives or missed fixture labels. These narrow checks are not a general
+  code-review accuracy claim. Independent human calibration is still required.
+- Executable comparison: both scripted arms passed three of three tasks, with 24 isolated
+  runner invocations, 18 known-good passes and six precise seeded detections. Host-supplied
+  dataset tests verified schema, distinct cases, defect-specific rubrics and provider-context
+  isolation. No actual model call was made; the live CLI rejects a missing reviewed dataset.
+
+The checked-in CI and Compose definitions pin the official PostgreSQL 18.7 OCI index digest
+verified against registry manifest bytes; hosted execution of that digest and the official
+browser matrix requires separate CI verification. Local tests use the disposable real PostgreSQL
+lab. See [design patterns](design-patterns.md), [reporting](reporting.md) and the
+[host-dataset and model protocol](live-evaluation.md). These are bounded synthetic-lab results,
+not a deployed staging, production-scale or live-model benchmark.

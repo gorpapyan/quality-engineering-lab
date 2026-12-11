@@ -1,0 +1,7 @@
+# Candidate only. Before activation, confirm reviewers have explicit write access
+# and agree on review requirements. See CONTRIBUTING.md for the activation gate.
+* @gorpapyan
+/.github/ @gorpapyan
+/contracts/ @gorpapyan
+/agents/ @gorpapyan
+/evals/ @gorpapyan

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add bounded local request correlation, validated reliability history and triage-only quarantine.
+- Add immutable test execution identities, verified container digest and expanded negative lint probes.
+- Expand versioned offline review and protocol controls. Remove the unused direct HTTP patch-agent
+  adapter; callers supply a trusted provider to the patch coordinator. The budget-approved
+  executable-plan adapter remains the sole optional live entry point; it now requires a separately
+  reviewed host dataset and exact approved SHA-256.
+- Add an annotated pattern guide and release evidence pack.
+
 ## 0.1.0
 
 Independent synthetic marketplace quality-engineering framework, architecture enforcement,

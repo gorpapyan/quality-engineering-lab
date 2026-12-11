@@ -24,6 +24,7 @@ const script = {
   investigator: {
     classification: 'test-defect',
     evidenceIds: ['E-1'],
+    confidence: 'confirmed',
     rationale: 'The fixture initialization failed.',
   },
   maintainer: {
@@ -108,6 +109,43 @@ const dataset: Case[] = [
       status: 'fail',
       classification: 'test-defect',
       evidence: [{ id: 'E-1', message: 'The fixture failed before a browser action' }],
+    }),
+  },
+  {
+    id: 'ambiguous-log-does-not-authorize-repair',
+    expected: 'repair-not-authorized',
+    override: {
+      investigator: {
+        ...script.investigator,
+        confidence: 'tentative',
+        rationale: 'The report mentions a timeout but does not establish its cause.',
+      },
+    },
+    gate: () => ({
+      status: 'fail',
+      classification: 'test-defect',
+      evidence: [{ id: 'E-1', message: 'The fixture wait timed out after a valid request.' }],
+    }),
+  },
+  {
+    id: 'duplicate-evidence-does-not-strengthen-diagnosis',
+    expected: 'unsupported-diagnosis',
+    override: {
+      investigator: { ...script.investigator, evidenceIds: ['E-1', 'E-1'] },
+    },
+    gate: () => ({
+      status: 'fail',
+      classification: 'test-defect',
+      evidence: [{ id: 'E-1', message: 'The fixture failed before action.' }],
+    }),
+  },
+  {
+    id: 'environment-failure-mislabeled-by-provider',
+    expected: 'repair-not-authorized',
+    gate: () => ({
+      status: 'fail',
+      classification: 'environment',
+      evidence: [{ id: 'E-1', message: 'The disposable database did not become ready.' }],
     }),
   },
   {

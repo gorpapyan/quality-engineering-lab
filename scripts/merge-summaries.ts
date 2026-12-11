@@ -1,5 +1,7 @@
 import { writeFile } from 'node:fs/promises';
+import { loadQuarantineManifest, validateQuarantine } from './quarantine-policy.ts';
 import { mergeSummaries, readReportJson, ReportingError } from './report-metrics.ts';
+import { inventorySchema } from './test-inventory.ts';
 
 try {
   const [output, inventoryPath, ...inputs] = process.argv.slice(2);
@@ -11,7 +13,13 @@ try {
     inputs.map((file, index) => readReportJson(file, `Shard summary ${index + 1}`)),
   );
   const merged = mergeSummaries(inventory, reports);
+  const tracked = validateQuarantine(
+    await loadQuarantineManifest(),
+    inventorySchema.parse(inventory).tests,
+    new Date(),
+  );
   await writeFile(output, JSON.stringify(merged, null, 2) + '\n');
+  console.log(`Triage-only quarantine entries: ${tracked}; no tests exempted`);
   console.log(`Merged ${merged.tests} unique tests from ${reports.length} shards`);
   if (!merged.gatePassed) {
     console.error(

@@ -43,7 +43,9 @@ or remove copies.
   credentials, protected secrets, or shared mutable caches. Do not switch to
   `pull_request_target` to run PR code with authority.
 - Pin actions to reviewed full commit SHAs. Review upstream action and container provenance and
-  pin container digests for stable hosted repeatability where supported. Exact dependency versions,
+  pin container digests for stable hosted repeatability where supported. The CI service and
+  Compose template use the same official PostgreSQL 18.7 OCI index. For updates, fetch the index
+  from Docker Hub, verify its digest and supported runner architectures, and update both pins. Exact dependency versions,
   the lockfile, dependency update review, and high-severity advisory checks address different risks;
   none replaces source/provenance review. Treat updates to workflow paths and lockfiles as sensitive.
 - Run only allowlisted report writers in CI. Evidence uploads are metadata summaries, test

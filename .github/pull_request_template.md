@@ -12,3 +12,4 @@
 
 - [ ] No weakening of assertions, gates or permissions
 - [ ] No real/private data in changes or artifacts
+- [ ] Changes follow the [coding standards](https://github.com/gorpapyan/quality-engineering-lab/blob/main/docs/coding-standards.md) and pass format, lint, type, architecture and relevant tests
