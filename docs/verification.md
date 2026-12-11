@@ -108,3 +108,33 @@ Screened local artifacts: [integration summary](evidence/readiness-summary.json)
 for timing semantics and [additional fault cases](evidence/marketplace-defect-extension.md).
 This candidate needs hosted PR verification before any release. The official browser matrix,
 actual staging target and live-model evaluation remain separate checks.
+
+## Executable agentic QA benchmark (candidate)
+
+The offline fixture-provider benchmark ran the same three order/payment tasks for direct-plan
+and role-separated proposal workflows on December 11. Every candidate executed in a fresh
+real Fastify/PostgreSQL lab through a trusted declarative Playwright interpreter.
+
+| Arm                      | Valid candidates | Accepted tasks | Known-good executions | Intended defect detections | Provider fixture calls |
+| ------------------------ | ---------------: | -------------: | --------------------: | -------------------------: | ---------------------: |
+| Single pass              |              3/3 |            3/3 |                   9/9 |                        3/3 |                      3 |
+| Analyst/planner/reviewer |              3/3 |            3/3 |                   9/9 |                        3/3 |                      9 |
+
+All 24 runner invocations produced the required evidence: 18 known-good executions passed,
+and the six controlled defective executions failed at the exact expected assertion
+(order replay ID, payment effect count, or failed status). Every credited run included the
+independent zero-residue cleanup audit. Invalid/unrelated plans, infrastructure failures and
+unreviewed candidates remain in the task denominator; focused tests exercise these controls.
+
+Static checks, 65 framework tests and 26 offline agent tests passed, including 13 fake-transport
+live-provider budget and validation checks. The complete normal regression suite passed 107/107
+(65 framework, 26 agent and 16 integration) with zero test-owned rows remaining after cleanup.
+Local UI verification used the alternate Chromium executable described above. The executable plan runner rejects external database
+and staging targets; the optional live entry point requires explicit confirmation, an approved
+budget and a scoped credential. Its unconfirmed invocation rejected without a network request.
+
+Identical fixture plans are intentionally used in both arms. The recorded results establish
+execution and grading mechanics, not a live model's capability or the relative value of agent
+roles. No live provider calls, paid tokens, secret holdout or independently calibrated human
+rubric were exercised. See [executable evaluation](../evals/README.md) and
+[live evaluation protocol](live-evaluation.md).

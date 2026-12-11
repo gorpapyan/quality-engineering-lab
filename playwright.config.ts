@@ -28,8 +28,11 @@ export default defineConfig({
     screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
   projects: [
-    ...(process.env.QE_STAGING_MODE === 'read-only' && process.argv.includes('--project=staging')
+    ...(process.env.QE_STAGING_MODE === 'read-only'
       ? [{ name: 'staging', testMatch: 'staging/**/*.spec.ts' }]
+      : []),
+    ...(process.env.QE_EVAL_MODE === 'declarative'
+      ? [{ name: 'evaluation', testMatch: 'evaluation/**/*.spec.ts' }]
       : []),
     { name: 'framework', testMatch: 'framework/**/*.spec.ts' },
     { name: 'agents', testMatch: 'agents/**/*.spec.ts' },

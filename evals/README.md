@@ -19,3 +19,38 @@ The command is offline-only and exits nonzero if the committed fixture expectati
 Each row retains attempted task, acceptance, requirement IDs invented, known untrusted input IDs used, linked critical requirements, ambiguity question presence, calls, output bytes and elapsed time. Aggregates keep failed tasks in the denominator. Critical coverage here means a valid declared risk-to-requirement link, not behavior coverage. A question is counted by presence, not judged for relevance. The scorer in `quality-score.ts` is separately required for actual test execution evidence; the comparison never executes model-proposed code and the fixture's green results do not establish live AI performance.
 
 The harness accepts an injected `ComparisonProvider` with a model label and a `propose(request, signal)` function. To evaluate a real model later, the provider must handle the `baseline` role as one strict `{ plan, proposal }` response and the standard coordinator roles using their usual contracts. Use the same model/configuration on both arms, externally enforced token/spend limits and authorized provider access. The committed CLI does not initialize a provider, use credentials, or offer a live flag. Model-visible input is cloned and contains no grading keys or case IDs. Rubrics in this public repository are visible to humans; for a genuine blind run, keep the held-out evaluator and keys out of any model-accessible repository/workspace. No results are fabricated for a paid provider.
+
+## Execute proposed test designs against the real lab
+
+```sh
+npm run eval:execute
+```
+
+This offline entry point compares a direct plan proposal with a three-stage analyst/planner/reviewer
+proposal on the same three order/payment requirements: idempotent order replay, duplicate payment
+notifications and failed payment state. It uses the committed scripted provider for both arms. The
+provider supplies a bounded JSON plan; there is no generated TypeScript, shell, file write, network
+target selection, control token, or database URL in that schema.
+
+The evaluator independently validates action order, required behavior and assertion semantics before
+execution. A trusted Playwright interpreter uses existing typed clients and scoped fixtures to run
+the plan against a new real Fastify/PostgreSQL lab. For each accepted task/arm, run one known-good
+baseline, two additional known-good repetitions, and one evaluator-selected defect variant. Each
+process must emit exactly one trusted test result and a zero-residual-row cleanup audit; only the
+specific intended assertion failure earns defect-detection credit. Invalid plans, unexpected
+failures, infrastructure errors, missing results, skips and timeouts do not earn credit or disappear
+from the denominator.
+
+The runner is Linux/POSIX-oriented and opt-in. It passes only bounded plan data and fixed lab
+configuration to a fresh child process, disables traces/screenshots and uses a separate temporary
+report per run. It refuses external databases or staging and never invokes arbitrary model-proposed
+code. The normal framework/agent suites and integration inventory do not discover the evaluation
+project. The separate agent workflow runs this offline comparison with no API key.
+
+This is a deliberately small order/payment DSL, not a general TypeScript test generator or a
+security sandbox for untrusted code. A plan that uses a different assertion than the supported
+rubric may need human review. These three public tasks and the scripted fixtures exercise the
+evaluation pipeline; they are not a secret holdout or proof one model/workflow is better. A real
+model comparison needs independently reviewed, unseen tasks, matched budgets, repeated samples,
+and human review of rejected alternatives. Model API access and the approved spend/token budget
+must be established separately; see the [live protocol](../docs/live-evaluation.md). The default command never calls a live service.

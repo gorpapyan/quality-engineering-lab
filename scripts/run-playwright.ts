@@ -6,6 +6,24 @@ const args = process.argv.slice(2);
 const external = process.env.QE_EXTERNAL === '1';
 const selected = args.filter((arg) => arg.startsWith('--project='));
 const staging = selected.includes('--project=staging');
+const evaluation = selected.includes('--project=evaluation');
+if (
+  evaluation &&
+  (selected.length !== 1 ||
+    process.env.QE_EVAL_MODE !== 'declarative' ||
+    external ||
+    process.env.DATABASE_URL !== undefined ||
+    process.env.QE_STAGING_MODE !== undefined)
+) {
+  throw new Error('Run the declarative evaluation project alone in a fresh disposable lab');
+}
+if (
+  !evaluation &&
+  (process.env.QE_EVAL_MODE !== undefined || process.env.QE_EVAL_PLAN !== undefined)
+) {
+  throw new Error('Declarative evaluation mode and plan may run only the evaluation project');
+}
+
 if (staging && (selected.length !== 1 || process.env.QE_STAGING_MODE !== 'read-only')) {
   throw new Error('Run the staging project alone with explicit read-only mode');
 }
