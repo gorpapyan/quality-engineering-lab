@@ -7,7 +7,7 @@ test('ORD-1 concurrent order retry returns a single order', async ({ buyerClient
     buyerClient.createOrder(product.id, key),
     buyerClient.createOrder(product.id, key),
   ]);
-  expect(first.id).toBe(second.id);
+  expect(first.id, 'ORD-1 same order ID on replay').toBe(second.id);
   expect(first.status).toBe('pending');
   expect(second.priceInCents).toBe(product.priceInCents);
 });
@@ -40,6 +40,7 @@ test('PAY-2 failed payment callback marks order failed without repeating effect'
   checkoutWorkflow,
   providerClient,
   product,
+  databaseVerifier,
 }) => {
   const eventId = randomUUID();
   const order = await checkoutWorkflow.placeAndReportPayment(
@@ -51,8 +52,13 @@ test('PAY-2 failed payment callback marks order failed without repeating effect'
   const event = { eventId, orderId: order.id, status: 'failed' } as const;
   await providerClient.deliverPayment(event);
   const result = await buyerClient.getOrder(order.id);
-  expect(result.status).toBe('failed');
+  expect(result.status, 'PAY-2 persisted failed status').toBe('failed');
   expect(result.paymentEvents).toBe(1);
+  expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+    status: 'failed',
+    paymentEffects: 1,
+    uniqueEvents: 1,
+  });
 });
 
 test('PAY-3 conflicting replay cannot change the terminal payment state', async ({

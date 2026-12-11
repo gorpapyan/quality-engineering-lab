@@ -1,0 +1,10 @@
+# Additional controlled defect evidence
+
+Run `npm run verify:defects` from the repository root. Each comparison starts a separate real Fastify/PostgreSQL lab on loopback, defaults to one worker, runs one targeted Playwright API test without retries, and requires an independent cleanup audit of zero remaining test-owned rows. Stale JSON reports are removed before each run. Verification fails on startup, missing reports, incorrect assertions, unexpected extra failures, skips or flakes.
+
+| Risk  | Synthetic change                                                                                 | Baseline                                                                                | Variant result                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| ORD-1 | Ignore the client retry key when persisting the order, while retaining normal tenant constraints | Both concurrent requests return one stable order ID                                     | Two valid responses carry different order IDs; fails at `ORD-1 same order ID on replay` |
+| PAY-2 | Retain the pending status when handling a failed payment, while recording one callback effect    | API and tenant-scoped read-only SQL show failed status, one effect and one unique event | API status remains pending; fails at `PAY-2 persisted failed status`                    |
+
+The local evidence run completed all five baseline/variant pairs and detected **5 of 5 selected defects at their intended assertions**. Variant mode rejects an unknown name, a missing control token, a non-lab database path, and a caller-supplied database URL. Normal runs do not enable these variants. These checks measure sensitivity to five selected business regressions, not overall defect or production coverage.

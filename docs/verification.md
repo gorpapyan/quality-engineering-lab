@@ -54,7 +54,7 @@ nine browser checks passed across official Chromium, Firefox and WebKit. The ind
 audit again reported zero remaining rows. This is evidence for the initial public commit; subsequent
 changes require fresh CI verification.
 
-## Buyer checkout and evaluation-harness extension (proposed)
+## Buyer checkout and evaluation-harness extension (merged)
 
 Local checks on the follow-up change passed: 48/48 tests with two workers (23 framework,
 9 agent, 16 API/contract/UI/journey), zero remaining test-owned rows, all three original
@@ -62,10 +62,9 @@ seeded defects detected, and the runtime/type and tracked-source high-confidence
 guards. The new buyer test observes pending before provider delivery, replays the same order
 after a reload, and verifies the paid state and exactly one payment effect independently in SQL.
 The offline agent harness has 12 protocol cases plus three held-out comparison tasks per arm;
-scripted results establish harness mechanics, not comparative model quality. Official browser
-matrix results for this change are pending hosted PR/dispatch verification.
+scripted results establish harness mechanics, not comparative model quality. [PR #3 run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48816042325) passed. The [manual cross-browser run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48816167237) also passed 12 UI checks across three browser engines and all three established defect checks.
 
-## Contract, shard completeness and staging isolation (proposed)
+## Contract, shard completeness and staging isolation (merged)
 
 The follow-up hardens the CI evidence gate:
 
@@ -84,4 +83,28 @@ The follow-up hardens the CI evidence gate:
 
 The complete local suite passed 68/68 tests with two workers, zero residual database rows,
 strict type/lint/architecture checks and high-confidence source guard. The three established
-defect variants remain detectable. Hosted checks on this follow-up are pending.
+defect variants remain detectable. [PR #4 run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48819304246) passed 43 framework checks, 9 agent checks and exact reconciliation of 16 integration IDs. The [main post-merge push](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48820043904) passed quality gates and both shards; the scheduled/manual browser matrix was not invoked on this push.
+
+## Production-readiness extension (candidate)
+
+Local December 11 verification used Node 24.24.0, locked dependencies, real disposable PostgreSQL,
+two workers per integration shard and the alternate local Chromium executable described above.
+
+- Static gates, 65 framework tests and 9 offline agent tests passed.
+- Both integration shards passed (8 + 8); exact independent inventory matched all 16 first-attempt
+  passes, with zero retries, skips, flakes, missing IDs and unexpected IDs. The independent SQL
+  teardown audit found zero remaining test-owned rows in each shard.
+- All five selected defect variants were caught by the intended business assertions (ten separate
+  baseline/variant runs). No selected baseline failed.
+- The new report gate wrote a failing metadata artifact and returned exit 1 when one synthetic
+  required ID was added to the real inventory; the GitHub summary renderer reported one missing ID.
+  Unscreened evidence is reported as unavailable, not as zero failures.
+- High-confidence tracked/index and reachable-history screening passed; all four approved artifact
+  shapes passed their strict metadata checks. Dependency audit reported no known advisories at
+  check time. These are bounded controls, not exhaustive credential or privacy checks.
+
+Screened local artifacts: [integration summary](evidence/readiness-summary.json) and
+[controlled defect evidence](evidence/readiness-defects.json). See [reporting](reporting.md)
+for timing semantics and [additional fault cases](evidence/marketplace-defect-extension.md).
+This candidate needs hosted PR verification before any release. The official browser matrix,
+actual staging target and live-model evaluation remain separate checks.

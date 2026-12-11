@@ -26,6 +26,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run verify
+      - run: npm run secrets:check -- --history
       - run: npm audit --audit-level=high
       - name: Compare the proposed contract with the reviewed PR base
         if: github.event_name == 'pull_request'
@@ -39,6 +40,7 @@ jobs:
           mkdir -p .qe
           node node_modules/@playwright/test/cli.js test --list --project=api --project=contracts --project=ui --project=journeys --reporter=json > .qe/discovery.json
           node --import tsx scripts/test-inventory.ts .qe/discovery.json integration-inventory.json
+      - run: npm run secrets:check -- --artifacts integration-inventory.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: integration-inventory
@@ -88,10 +90,18 @@ jobs:
             echo "Chromium download attempt ${attempt} failed or timed out"
           done
           exit 1
-      - run: npm test -- --project=api --project=contracts --project=ui --project=journeys --shard=${{ matrix.shard }}/2
-      - if: always()
+      - name: Execute integration shard
+        id: integration-tests
+        run: npm test -- --project=api --project=contracts --project=ui --project=journeys --shard=${{ matrix.shard }}/2
+      - name: Summarize observed test results
+        id: shard-report
+        if: ${{ !cancelled() && steps.integration-tests.outcome != 'skipped' }}
         run: node --import tsx scripts/summarize-report.ts test-results/results.json shard-summary.json
-      - if: always()
+      - name: Screen metadata before upload
+        id: shard-screen
+        if: ${{ !cancelled() && steps.shard-report.outcome == 'success' }}
+        run: npm run secrets:check -- --artifacts shard-summary.json
+      - if: ${{ !cancelled() && steps.shard-screen.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: summary-${{ matrix.shard }}
@@ -99,7 +109,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   merged-summary:
-    if: always() && needs.integration.result != 'skipped'
+    if: ${{ !cancelled() && needs.integration.result != 'skipped' && needs.quality-gates.result == 'success' }}
     needs: [quality-gates, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -120,13 +130,49 @@ jobs:
         with:
           name: integration-inventory
           path: inventory
-      - run: node --import tsx scripts/merge-summaries.ts merged-summary.json inventory/integration-inventory.json shards/summary-1/shard-summary.json shards/summary-2/shard-summary.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: Reconcile test inventory and results
+        id: reconcile
+        run: node --import tsx scripts/merge-summaries.ts merged-summary.json inventory/integration-inventory.json shards/summary-1/shard-summary.json shards/summary-2/shard-summary.json
+      - name: Screen merged metadata before upload
+        id: merged-screen
+        if: ${{ !cancelled() && hashFiles('merged-summary.json') != '' }}
+        run: npm run secrets:check -- --artifacts merged-summary.json
+      - name: Show reliability evidence
+        if: ${{ !cancelled() }}
+        env:
+          SCREENED: ${{ steps.merged-screen.outcome }}
+        run: node --import tsx scripts/render-ci-summary.ts merged-summary.json
+      - name: Publish validated metadata, including failing gates
+        if: ${{ !cancelled() && steps.merged-screen.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: merged-summary
           path: merged-summary.json
           retention-days: 7
-  defects-and-compatibility:
+          if-no-files-found: error
+  defect-detection:
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run verify:defects
+      - run: cp .qe/defect-evidence.json defect-evidence.json
+      - run: npm run secrets:check -- --artifacts defect-evidence.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: defect-evidence
+          path: defect-evidence.json
+          retention-days: 7
+          if-no-files-found: error
+  browser-compatibility:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: quality-gates
     runs-on: ubuntu-latest
@@ -146,13 +192,6 @@ jobs:
       - name: Install pinned browser matrix
         timeout-minutes: 8
         run: npx playwright install chromium firefox webkit
-      - run: npm run verify:defects
       - run: npm test -- --project=ui --project=ui-firefox --project=ui-webkit
         env:
           QE_CROSS_BROWSER: '1'
-      - run: cp .qe/defect-evidence.json defect-evidence.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: defect-evidence
-          path: defect-evidence.json
-          retention-days: 7

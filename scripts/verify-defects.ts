@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
@@ -14,6 +14,16 @@ const cases = [
     defect: 'duplicate-payment-effect',
     grep: 'PAY-1 duplicate provider',
     marker: 'PAY-1 unique payment effect',
+  },
+  {
+    defect: 'order-replay-creates-duplicate',
+    grep: 'ORD-1 concurrent order retry',
+    marker: 'ORD-1 same order ID on replay',
+  },
+  {
+    defect: 'pending-after-failed-payment',
+    grep: 'PAY-2 failed payment callback',
+    marker: 'PAY-2 persisted failed status',
   },
 ] as const;
 const result = z.object({
@@ -46,12 +56,17 @@ function results(suites: unknown[]): Array<z.infer<typeof result>> {
   });
 }
 await mkdir('.qe/defect-reports', { recursive: true });
+await rm('.qe/defect-evidence.json', { force: true });
 const evidence: { defect: string; confirmed: boolean; expectedFailure: string }[] = [];
 for (const scenario of cases) {
   for (const variant of ['baseline', 'defective'] as const) {
     const reportFile = resolve('.qe/defect-reports', `${scenario.defect}-${variant}.json`);
+    await rm(reportFile, { force: true });
     const env = {
       ...process.env,
+      DATABASE_URL: undefined,
+      QE_DISPOSABLE_DATABASE: undefined,
+      QE_STAGING_MODE: undefined,
       QE_WORKERS: '1',
       PLAYWRIGHT_JSON_OUTPUT_FILE: reportFile,
       QE_DEFECT: variant === 'defective' ? scenario.defect : '',
@@ -72,6 +87,8 @@ for (const scenario of cases) {
       { env, encoding: 'utf8', timeout: 120_000 },
     );
     if (run.error) throw new Error('Could not complete controlled test run');
+    if (!run.stdout.includes('Independent database cleanup audit: 0 remaining test-owned rows'))
+      throw new Error(`Cleanup not verified: ${scenario.defect} ${variant}`);
     const report = reportSchema.parse(JSON.parse(await readFile(reportFile, 'utf8')));
     const attempts = results(report.suites);
     if (report.errors.length || attempts.length !== 1 || report.stats.skipped || report.stats.flaky)
@@ -85,7 +102,8 @@ for (const scenario of cases) {
         run.status !== 1 ||
         attempt?.status !== 'failed' ||
         report.stats.unexpected !== 1 ||
-        !attempt.errors.some((error) => error.message?.includes(scenario.marker))
+        attempt.errors.length !== 1 ||
+        !attempt.errors[0]?.message?.includes(scenario.marker)
       )
         throw new Error(`Incorrect failure: ${scenario.defect}`);
       evidence.push({ defect: scenario.defect, confirmed: true, expectedFailure: scenario.marker });
