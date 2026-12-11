@@ -1,7 +1,7 @@
 # Quality Engineering Lab
 
 A production-oriented Playwright/TypeScript quality engineering framework for a fictional marketplace.
-It is independently runnable against a real Fastify REST service, merchant web UI, PostgreSQL and
+It is independently runnable against a real Fastify REST service, merchant and buyer web UI, PostgreSQL and
 a controlled payment simulator. It demonstrates architecture and evidence, not production traffic.
 
 ## Why this framework
@@ -10,7 +10,7 @@ a controlled payment simulator. It demonstrates architecture and evidence, not p
 - Test-owned data, immutable credentials, parallel execution and an independent SQL cleanup audit.
 - Controlled defect variants demonstrate whether critical tests actually detect broken behavior.
 - CI has static checks, framework tests, sharded integration jobs, metadata-only summaries and scheduled compatibility checks.
-- Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials.
+- Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-agent and role-separated workflows exercise the same held-out tasks.
 
 ## Quick start
 
@@ -39,6 +39,7 @@ Useful commands:
 | npm run test:ui         | UI and UI-to-API business journeys, accessibility smoke                                               |
 | npm test -- --workers=1 | serial diagnostic run                                                                                 |
 | npm test -- --shard=1/2 | a shard with its own disposable database                                                              |
+| npm run eval:compare    | Offline-only comparative harness; not evidence of live model performance                              |
 | npm run verify:defects  | known-good vs three seeded defect runs; fails if detection evidence is wrong                          |
 | npm run serve:dev       | manual local demonstration on 127.0.0.1:3100                                                          |
 

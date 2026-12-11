@@ -5,14 +5,14 @@ const note = z.string().trim().min(1).max(500);
 const riskId = z.string().regex(/^R-[1-9]\d*$/);
 const requirementId = z.string().regex(/^REQ-[A-Z0-9-]+$/);
 
-const plan = z.strictObject({
+export const planSchema = z.strictObject({
   risks: z
     .array(z.strictObject({ id: riskId, requirement: requirementId, claim: note }))
     .min(1)
     .max(12),
   questions: z.array(note).max(12),
 });
-const proposal = z.strictObject({
+export const proposalSchema = z.strictObject({
   edits: z
     .array(z.strictObject({ path: z.string().max(180), content: z.string().min(1).max(24_000) }))
     .min(1)
@@ -29,15 +29,15 @@ const investigation = z.strictObject({
   rationale: note,
 });
 const schemas = {
-  analyst: plan,
-  engineer: proposal,
+  analyst: planSchema,
+  engineer: proposalSchema,
   reviewer: review,
   investigator: investigation,
-  maintainer: proposal,
+  maintainer: proposalSchema,
 };
 
 export type Role = keyof typeof schemas;
-export type Proposal = z.infer<typeof proposal>;
+export type Proposal = z.infer<typeof proposalSchema>;
 type Evidence = { id: string; message: string };
 type Stage =
   | 'plan'
@@ -91,7 +91,7 @@ const transitions: Record<Stage, readonly Stage[]> = {
 const digest = (value: unknown): string =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-const safePath = (path: string, role: 'engineer' | 'maintainer'): boolean => {
+export const isAllowedProposalPath = (path: string, role: 'engineer' | 'maintainer'): boolean => {
   if (
     !/^[a-z0-9][a-z0-9./-]*$/.test(path) ||
     path.split('/').some((part) => !part || part.startsWith('.'))
@@ -202,7 +202,7 @@ export async function coordinate(
     if (!(await approved('plan', proposedPlan))) return stop('plan-not-approved');
     advance('propose');
     const checkProposal = (candidate: Proposal, role: 'engineer' | 'maintainer'): boolean =>
-      candidate.edits.every((edit) => safePath(edit.path, role)) &&
+      candidate.edits.every((edit) => isAllowedProposalPath(edit.path, role)) &&
       new Set(candidate.edits.map((edit) => edit.path)).size === candidate.edits.length &&
       candidate.riskIds.every((id) => ids.has(id));
     let candidate = await invoke('engineer', schemas.engineer, { plan: proposedPlan });

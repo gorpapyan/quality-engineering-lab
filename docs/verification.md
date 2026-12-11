@@ -30,7 +30,37 @@ journey and a scoped automated accessibility check. API tests include authorizat
 idempotent orders, callback replay, independent SQL payment-state verification, contract
 validation and a local readiness latency smoke budget.
 
-Outstanding: hosted CI and browser matrix (Firefox, WebKit and matching official Chromium binary),
-expanded buyer UI/delayed-callback cases, external staging data adapters, comprehensive automated secret scanning, live model performance comparison, and human rubric
-calibration. The AI result is offline protocol evidence only. No deployment or production-load
+Outstanding at local verification: hosted CI and official browser matrix, expanded buyer UI/delayed-callback cases, external staging data adapters, comprehensive automated secret scanning, live model comparison and human rubric calibration. Hosted evidence appears below. The AI result is offline protocol evidence only. No deployment or production-load
 claim is made.
+
+## Hosted baseline verification
+
+[GitHub Actions run 1](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48813671822)
+on the initial public commit completed successfully. The official Chromium installation, locked
+dependency installation, static gates, npm audit, 21 framework checks, 5 offline agent checks,
+and both integration shards (8 + 7) passed. The merged report contained 15 unique integration
+test IDs, and the independent database cleanup audit found zero remaining rows in each shard.
+The scheduled/manual-only defect and cross-browser job was intentionally skipped by the push
+workflow. A separate manual workflow was then run on the same commit.
+
+A dependency update PR demonstrated why major toolchain updates need coordination: TypeScript 7
+was rejected by the pinned typescript-eslint peer dependency at npm ci. Node 26 types were also
+proposed against the Node 24 runtime. The dependency policy now keeps such major changes as
+explicit coordinated upgrade work rather than merging automated proposals merely because they appear.
+
+[GitHub Actions manual run 4](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48814937719)
+completed successfully: all three seeded defects failed at their intended assertions, and all
+nine browser checks passed across official Chromium, Firefox and WebKit. The independent SQL cleanup
+audit again reported zero remaining rows. This is evidence for the initial public commit; subsequent
+changes require fresh CI verification.
+
+## Buyer checkout and evaluation-harness extension (proposed)
+
+Local checks on the follow-up change passed: 48/48 tests with two workers (23 framework,
+9 agent, 16 API/contract/UI/journey), zero remaining test-owned rows, all three original
+seeded defects detected, and the runtime/type and tracked-source high-confidence secret
+guards. The new buyer test observes pending before provider delivery, replays the same order
+after a reload, and verifies the paid state and exactly one payment effect independently in SQL.
+The offline agent harness has 12 protocol cases plus three held-out comparison tasks per arm;
+scripted results establish harness mechanics, not comparative model quality. Official browser
+matrix results for this change are pending hosted PR/dispatch verification.

@@ -1,14 +1,15 @@
 # Risk-based test strategy
 
-| Risk ID    | Requirement                                                           | Oracle / test                                         |
-| ---------- | --------------------------------------------------------------------- | ----------------------------------------------------- |
-| CAT-1      | Valid merchant price change persists                                  | UI display, reload, independent API GET               |
-| CAT-2      | Invalid price rejected without modifying stored price                 | HTTP or UI error and independent GET                  |
-| AUTH-1     | Tenant cannot read/modify another tenant's product                    | Exact 403, owner GET unchanged                        |
-| ORD-1      | Same idempotency key and same product returns same order              | Stable order ID; duplicate payload mismatch rejected  |
-| PAY-1      | Provider replay does not produce duplicate effect                     | Same order state and payment effect count remains one |
-| PAY-2      | Provider failure reports failed order, no duplicate effect            | Explicit status and count                             |
-| CONTRACT-1 | Contract defines required fields/statuses independent of runtime echo | OpenAPI baseline, runtime schema and status tests     |
+| Risk ID    | Requirement                                                                       | Oracle / test                                                                                               |
+| ---------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| CAT-1      | Valid merchant price change persists                                              | UI display, reload, independent API GET                                                                     |
+| CAT-2      | Invalid price rejected without modifying stored price                             | HTTP or UI error and independent GET                                                                        |
+| AUTH-1     | Tenant cannot read/modify another tenant's product                                | Exact 403, owner GET unchanged                                                                              |
+| ORD-1      | Same idempotency key and same product returns same order                          | Stable order ID; duplicate payload mismatch rejected                                                        |
+| PAY-1      | Provider replay does not produce duplicate effect                                 | Same order state and payment effect count remains one                                                       |
+| PAY-2      | Provider failure reports failed order, no duplicate effect                        | Explicit status and count                                                                                   |
+| PAY-4      | Buyer sees pending before delayed provider delivery and can safely retry checkout | Browser creation and replay use same order ID; API and SQL verify pending then paid with exactly one effect |
+| CONTRACT-1 | Contract defines required fields/statuses independent of runtime echo             | OpenAPI baseline, runtime schema and status tests                                                           |
 
 No fake passing results, no mock core business logic. Third-party payment delivery is a controlled
 simulator. Unit and framework tests cover configuration, contracts, lifecycle and diagnostics.

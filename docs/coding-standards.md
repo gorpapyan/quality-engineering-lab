@@ -16,4 +16,4 @@
 - Sanitize diagnostic data at source; never log bearer tokens, passwords, cookies or arbitrary bodies.
 - Exceptions must be narrowly scoped, justified and reviewed; never weaken a gate to achieve a pass.
 
-CI runs non-mutating format, lint, type, architecture and framework tests before business tests.
+CI runs runtime/type compatibility and high-confidence tracked-source secret guards, non-mutating format, lint, type, architecture and framework tests before business tests. Major Node runtime/type and compiler upgrades are coordinated, not auto-merged. The source guard is a limited defense, not a complete secret-scanning solution.
