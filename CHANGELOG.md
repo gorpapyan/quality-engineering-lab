@@ -1,13 +1,17 @@
 # Changelog
 
-## 0.1.0 (development)
+## 0.1.0
 
 Independent synthetic marketplace quality-engineering framework, architecture enforcement,
 contract and browser testing, controlled defect detection and optional agent evaluation.
 
-Unreleased verification improvements:
+Initial release highlights:
 
 - Reviewed-base contract compatibility and exact test-inventory reconciliation.
 - Buyer checkout with delayed provider delivery and idempotent retry.
 - Explicit opt-in, read-only staging health adapter.
 - Production-oriented verification, CI failure evidence and defect-detection gates.
+- Independent OpenAPI and Zod contracts; isolated PostgreSQL checks and 5 controlled fault variants.
+- Screened CI evidence, exact shard inventory, and supported Chromium, Firefox and WebKit smoke coverage.
+- Bounded agent workflow and executable scripted-provider comparison against known-good and defective SUTs.
+- MIT license for the standalone lab. No live-model effectiveness or staging deployment is implied.

@@ -39,3 +39,19 @@ credentials, encoded data, personal information or material outside the scanned 
 
 See [reviewer walkthrough](portfolio-review.md), [verification evidence](verification.md),
 [versioning policy](versioning.md), and [release checklist](release-checklist.md).
+
+## Subsequent verification and release decision
+
+PRs #5–#7 were merged with owner approval. The resulting implementation revision
+[`1d2ef3841ba3c046c903642f1704539514efd4db`](https://github.com/gorpapyan/quality-engineering-lab/commit/1d2ef3841ba3c046c903642f1704539514efd4db)
+was tree-identical to the reviewed PR #7 candidate. The
+[main push workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48833478365)
+passed 107 normal checks, exact 16-test integration inventory, five controlled defects and
+zero residual database rows. The [official browser matrix](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48826985522)
+on the identical candidate passed 12 checks across Chromium, Firefox and WebKit.
+
+On December 11, 2026 the owner approved the MIT license and v0.1.0 GitHub release of the
+standalone synthetic lab only. The release-preparation change adds licensing metadata and
+documentation without changing application, tests, workflows or dependency versions.
+Release notes will identify the released revision and its checks; the package remains private
+for npm publication. No live-model or real staging results are claimed.

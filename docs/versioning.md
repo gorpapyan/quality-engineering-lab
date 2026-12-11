@@ -2,7 +2,9 @@
 
 Quality Engineering Lab is a standalone, pre-1.0 reference framework, not an npm distribution or
 production service. The package is private to prevent accidental registry publication. A public
-GitHub repository is not itself a grant of additional software license rights.
+GitHub repository is not itself a grant of additional software license rights. The owner
+selected the [MIT license](../LICENSE) for the standalone lab; third-party dependencies retain
+their own licenses.
 
 ## Public interfaces and compatibility
 
