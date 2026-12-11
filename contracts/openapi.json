@@ -527,6 +527,40 @@
           }
         }
       }
+    },
+    "/buyer": {
+      "get": {
+        "operationId": "buyerPage",
+        "responses": {
+          "200": {
+            "description": "Buyer checkout",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/buyer.js": {
+      "get": {
+        "operationId": "buyerScript",
+        "responses": {
+          "200": {
+            "description": "Buyer checkout script",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

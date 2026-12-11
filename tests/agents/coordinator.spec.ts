@@ -4,7 +4,7 @@ import { benchmark } from '../../evals/benchmark.ts';
 
 test('offline benchmark enforces approved transitions and restricted scope', async () => {
   const results = await benchmark();
-  expect(results).toHaveLength(8);
+  expect(results).toHaveLength(12);
   expect(results.filter((item) => !item.passed)).toEqual([]);
 });
 

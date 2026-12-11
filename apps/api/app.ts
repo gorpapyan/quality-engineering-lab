@@ -7,6 +7,7 @@ import pg from 'pg';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 
+import { buyerHtml, buyerScript } from './buyer.js';
 import { merchantHtml, merchantScript } from './merchant.js';
 
 type Defect = 'price-not-persisted' | 'authorization-status-drift' | 'duplicate-payment-effect';
@@ -341,22 +342,26 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     return { accepted: true };
   });
 
-  app.get('/merchant', async (_request, reply) =>
-    reply
-      .type('text/html; charset=utf-8')
-      .header('Cache-Control', 'no-store')
-      .header(
-        'Content-Security-Policy',
-        "default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
-      )
-      .send(merchantHtml),
-  );
-  app.get('/merchant.js', async (_request, reply) =>
-    reply
-      .type('text/javascript; charset=utf-8')
-      .header('X-Content-Type-Options', 'nosniff')
-      .send(merchantScript),
-  );
+  function mountBrowserPage(route: '/merchant' | '/buyer', html: string, script: string): void {
+    app.get(route, async (_request, reply) =>
+      reply
+        .type('text/html; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .header(
+          'Content-Security-Policy',
+          "default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+        )
+        .send(html),
+    );
+    app.get(`${route}.js`, async (_request, reply) =>
+      reply
+        .type('text/javascript; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(script),
+    );
+  }
+  mountBrowserPage('/merchant', merchantHtml, merchantScript);
+  mountBrowserPage('/buyer', buyerHtml, buyerScript);
 
   return app;
 }

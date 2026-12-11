@@ -19,3 +19,4 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run test:agents
+      - run: npm run eval:compare

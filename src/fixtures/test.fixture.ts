@@ -9,6 +9,7 @@ import { CatalogClient } from '../domains/catalog/catalog.client.js';
 import { CatalogPage } from '../domains/catalog/catalog.page.js';
 import type { Product } from '../domains/catalog/product.schema.js';
 import { BuyerClient } from '../domains/orders/buyer.client.js';
+import { BuyerPage } from '../domains/orders/buyer.page.js';
 import { ProviderClient } from '../domains/payments/provider.client.js';
 import { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
@@ -21,6 +22,7 @@ type Fixtures = {
   product: Product;
   catalogClient: CatalogClient;
   buyerClient: BuyerClient;
+  buyerPage: BuyerPage;
   providerClient: ProviderClient;
   catalogPage: CatalogPage;
   checkoutWorkflow: CheckoutWorkflow;
@@ -98,6 +100,11 @@ export const test = base.extend<Fixtures>({
     } finally {
       await verifier.close();
     }
+  },
+  buyerPage: async ({ page, tenant }, use) => {
+    const buyerPage = new BuyerPage(page);
+    await buyerPage.open(tenant.buyerToken);
+    await use(buyerPage);
   },
   catalogPage: async ({ page, tenant }, use) => {
     const catalogPage = new CatalogPage(page);
