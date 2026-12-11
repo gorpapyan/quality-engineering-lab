@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Centralize semantic locator values in domain-owned and shared selector contracts; enforce
+  declaration provenance and UI-only dependency boundaries with regression probes.
+
 - Enforce stricter async handling, native-tooling lint, compiler flow checks, documented public
   framework boundaries and readable, safe page/component locators with positive and negative
   style controls.

@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { COMMON_LABELS, COMMON_ROLES } from '../../ui/common.selectors.js';
+import { CATALOG_BUTTONS, CATALOG_LABELS } from './catalog.selectors.js';
+
 import { PriceEditor } from './price-editor.component.js';
 
 export class CatalogPage {
@@ -23,11 +26,11 @@ export class CatalogPage {
   async open(merchantToken: string, productId: string): Promise<void> {
     await this.#page.goto('/merchant');
     await this.#page
-      .getByLabel('Merchant token')
+      .getByLabel(CATALOG_LABELS.MERCHANT_TOKEN)
       .describe('Merchant sign-in token field')
       .fill(merchantToken);
     await this.#page
-      .getByRole('button', { name: 'Sign in' })
+      .getByRole(COMMON_ROLES.BUTTON, { name: COMMON_LABELS.SIGN_IN })
       .describe('Merchant sign-in button')
       .click();
     await this.#loadProduct(productId);
@@ -48,11 +51,11 @@ export class CatalogPage {
 
   async #loadProduct(productId: string): Promise<void> {
     await this.#page
-      .getByLabel('Product ID')
+      .getByLabel(COMMON_LABELS.PRODUCT_ID)
       .describe('Merchant product lookup field')
       .fill(productId);
     await this.#page
-      .getByRole('button', { name: 'Load product' })
+      .getByRole(COMMON_ROLES.BUTTON, { name: CATALOG_BUTTONS.LOAD_PRODUCT })
       .describe('Load merchant product button')
       .click();
   }

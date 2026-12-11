@@ -15,7 +15,8 @@ const allowed: Readonly<Record<string, readonly string[]>> = {
   agents: ['agents'],
   evals: ['evals', 'agents'],
   'src/core': ['src/core'],
-  'src/domains': ['src/core', 'src/domains'],
+  'src/ui': ['src/ui'],
+  'src/domains': ['src/core', 'src/domains', 'src/ui'],
   'src/data': ['src/core', 'src/domains', 'src/data'],
   'src/fixtures': [
     'src/core',
@@ -30,6 +31,7 @@ const allowed: Readonly<Record<string, readonly string[]>> = {
   tests: [
     'src/core',
     'src/domains',
+    'src/ui',
     'src/data',
     'src/fixtures',
     'src/adapters',
@@ -58,6 +60,18 @@ export function violations(edges: readonly Edge[]): string[] {
     if (!(allowed[a] ?? []).includes(b)) problems.push(`Forbidden dependency: ${from} -> ${to}`);
     if (a === 'src/domains' && b === 'src/domains' && from.split('/')[2] !== to.split('/')[2]) {
       problems.push(`Cross-domain dependency: ${from} -> ${to}`);
+    }
+    const selectorPath = /^src\/(?:ui\/|domains\/[^/]+\/).*\.selectors\.ts$/u;
+    const isSelector = selectorPath.test(to);
+    if (selectorPath.test(from) && !isSelector) {
+      problems.push(`Selector module must not depend on framework behavior: ${from} -> ${to}`);
+    }
+    const isUiOwner = /^src\/(?:ui\/|domains\/[^/]+\/).*\.(?:page|component|selectors)\.ts$/u.test(
+      from,
+    );
+    const isUiSpec = /^tests\/(?:ui|journeys)\//u.test(from);
+    if (isSelector && !isUiOwner && !isUiSpec) {
+      problems.push(`Selector dependency outside the UI boundary: ${from} -> ${to}`);
     }
     const existing = graph.get(from) ?? [];
     existing.push(to);

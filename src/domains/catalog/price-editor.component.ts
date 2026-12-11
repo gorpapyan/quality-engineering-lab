@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { COMMON_ROLES } from '../../ui/common.selectors.js';
+import { CATALOG_BUTTONS, CATALOG_LABELS, CATALOG_TEST_IDS } from './catalog.selectors.js';
+
 export class PriceEditor {
   readonly price: Locator;
   readonly error: Locator;
@@ -7,11 +10,13 @@ export class PriceEditor {
   readonly #save: Locator;
 
   constructor(page: Page) {
-    this.price = page.getByTestId('product-price').describe('Displayed catalog price');
-    this.error = page.getByRole('alert').describe('Catalog validation error');
-    this.#input = page.getByLabel('Price in cents').describe('Catalog price input');
+    this.price = page
+      .getByTestId(CATALOG_TEST_IDS.PRODUCT_PRICE)
+      .describe('Displayed catalog price');
+    this.error = page.getByRole(COMMON_ROLES.ALERT).describe('Catalog validation error');
+    this.#input = page.getByLabel(CATALOG_LABELS.PRICE_IN_CENTS).describe('Catalog price input');
     this.#save = page
-      .getByRole('button', { name: 'Save price' })
+      .getByRole(COMMON_ROLES.BUTTON, { name: CATALOG_BUTTONS.SAVE_PRICE })
       .describe('Save catalog price button');
   }
 
