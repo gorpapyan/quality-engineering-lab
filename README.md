@@ -115,4 +115,8 @@ The example domain is a placeholder, not a deployed environment. Local fixture/p
 
 ## Versioning and contribution
 
-See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [candidate readiness review](docs/release-readiness.md) for the exact checked revision and remaining decisions. The project remains a pre-1.0 reference lab; no production deployment or package release is implied.
+See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [candidate readiness review](docs/release-readiness.md) for the exact checked revision and remaining decisions. The project remains a pre-1.0 reference lab; no production deployment or npm package publication is implied.
+
+## License
+
+The standalone framework is available under the [MIT license](LICENSE). Third-party dependencies retain their respective licenses.
