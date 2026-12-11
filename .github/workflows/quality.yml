@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.24.0'
@@ -26,6 +27,23 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - run: npm audit --audit-level=high
+      - name: Compare the proposed contract with the reviewed PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "${BASE_SHA}:contracts/openapi.json" > "${RUNNER_TEMP}/qe-base-contract.json"
+          npm run contract:check -- "${RUNNER_TEMP}/qe-base-contract.json" contracts/openapi.json
+      - name: Discover required integration checks
+        run: |
+          mkdir -p .qe
+          node node_modules/@playwright/test/cli.js test --list --project=api --project=contracts --project=ui --project=journeys --reporter=json > .qe/discovery.json
+          node --import tsx scripts/test-inventory.ts .qe/discovery.json integration-inventory.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: integration-inventory
+          path: integration-inventory.json
+          retention-days: 7
   integration:
     needs: quality-gates
     runs-on: ubuntu-latest
@@ -59,7 +77,17 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium OS dependencies
+        timeout-minutes: 5
+        run: npx playwright install-deps chromium
+      - name: Download pinned Chromium with bounded retry
+        timeout-minutes: 5
+        run: |
+          for attempt in 1 2; do
+            if timeout --signal=TERM --kill-after=10s 120s npx playwright install chromium; then exit 0; fi
+            echo "Chromium download attempt ${attempt} failed or timed out"
+          done
+          exit 1
       - run: npm test -- --project=api --project=contracts --project=ui --project=journeys --shard=${{ matrix.shard }}/2
       - if: always()
         run: node --import tsx scripts/summarize-report.ts test-results/results.json shard-summary.json
@@ -72,7 +100,7 @@ jobs:
           if-no-files-found: error
   merged-summary:
     if: always() && needs.integration.result != 'skipped'
-    needs: integration
+    needs: [quality-gates, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -88,7 +116,11 @@ jobs:
         with:
           pattern: summary-*
           path: shards
-      - run: node --import tsx scripts/merge-summaries.ts merged-summary.json shards/summary-1/shard-summary.json shards/summary-2/shard-summary.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: integration-inventory
+          path: inventory
+      - run: node --import tsx scripts/merge-summaries.ts merged-summary.json inventory/integration-inventory.json shards/summary-1/shard-summary.json shards/summary-2/shard-summary.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: merged-summary
@@ -108,7 +140,12 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install browser OS dependencies
+        timeout-minutes: 5
+        run: npx playwright install-deps chromium firefox webkit
+      - name: Install pinned browser matrix
+        timeout-minutes: 8
+        run: npx playwright install chromium firefox webkit
       - run: npm run verify:defects
       - run: npm test -- --project=ui --project=ui-firefox --project=ui-webkit
         env:
