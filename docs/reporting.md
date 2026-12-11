@@ -20,3 +20,46 @@ Use artifacts from the same checkout and workflow run. Do not mix summaries from
 - **Gate:** a complete inventory must match with no failures, flakes, skips, global errors or retries, and every expected test must pass on its first attempt. Valid evidence is written before exit 1 on a failed gate. Invalid, duplicate, unreadable or missing inputs exit 2; no new merged artifact is written. Use a fresh output path to avoid mistaking stale output for new evidence.
 
 Both artifacts are versioned and use strict allowlists. They contain project names, test IDs, enum statuses, attempt counters and measured durations only. Neither script emits error strings, stacks, test titles, raw logs, attachments, request data, or traces. Keep the raw Playwright report local to the job. The summary is an execution record, not a history or baseline comparison.
+
+## Private diagnostics and trace policy
+
+Transport errors classify network failures, non-expected HTTP status, invalid JSON, runtime-contract
+mismatch, and response cleanup. They include the runner-generated run ID, request UUID, fixed route
+template (or an unclassified marker), method, a bounded numeric status (when available), and the
+request's outer shape only (none, object, array or scalar). No payload fields or values, concrete paths,
+cookies, headers, keys, schema issue messages or underlying exceptions are included. The synthetic
+SUT echoes a well-formed v4 request UUID in the response or generates one itself for direct browser
+requests. That UUID correlates one request; it is not authentication or independent proof of provenance.
+Classify product vs. test vs. infrastructure only after inspecting independent evidence.
+
+Playwright retains traces and screenshots on failure only when explicitly enabled for a **local
+synthetic loopback run**. For example, use `QE_LOCAL_DIAGNOSTICS=1 npm test -- --project=ui --workers=1`
+to collect a private trace for triage. CI, staging, evaluation and non-loopback targets disable both.
+CI publishes screened metadata for seven days. Raw local traces, HTML/JSON and screenshots may
+still contain synthetic credentials or session data: do not upload them, commit them, or use this
+diagnostic mode against real services. Remove local artifacts after triage.
+
+## Flakiness review and quarantine
+
+A retry is diagnostic, not repair. First-attempt failures, retries, skips, missing identities and global
+errors remain release-gate failures. Record a known flaky integration test in `config/quarantine.json`
+only for triage, with its exact screened project and opaque ID, GitHub owner login, positive repository
+issue number, short reason, UTC recorded date and exclusive UTC expiry (maximum 30 days). The exact
+inventory merge validates entry identities and expiry; owner and issue assignment are verified by
+reviewers, not by this offline checker. Remove the entry after repairing and verifying the test, or
+re-review it before expiry. The manifest has **no mechanism to suppress a test or turn a failed gate
+green**, including for critical journeys.
+
+For a comparable history series, collect one screened merged summary per workflow run in chronological
+order and save the timestamp/commit/run provenance separately. Run locally:
+
+```sh
+node --import tsx scripts/reliability-history.ts trend.json older-merged.json newer-merged.json
+```
+
+The history validator rederives attempt counters and the gate, rejecting forged or internally
+inconsistent evidence. It emits ordered per-run counters, the max reported shard wall duration
+(not total workflow duration), and an expected-execution-weighted first-attempt rate. The denominator
+includes missing required tests and excludes unexpected successes. Do not combine unrelated suites,
+or cherry-pick successful runs. Collection, ordering and provenance remain the operator's
+responsibility; the history CLI does not fetch, publish, or retain remote artifacts.

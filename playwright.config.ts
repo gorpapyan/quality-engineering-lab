@@ -3,6 +3,13 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL = process.env.QE_BASE_URL ?? 'http://127.0.0.1:3100';
 const testWorkers = Number(process.env.QE_WORKERS ?? '2');
 const chromiumExecutable = process.env.QE_CHROMIUM_EXECUTABLE;
+const retainLocalDiagnostics =
+  process.env.QE_LOCAL_DIAGNOSTICS === '1' &&
+  !process.env.CI &&
+  !process.env.QE_STAGING_MODE &&
+  !process.env.QE_EVAL_MODE &&
+  URL.canParse(baseURL) &&
+  ['127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname);
 
 export default defineConfig({
   testDir: './tests',
@@ -24,8 +31,8 @@ export default defineConfig({
         ],
   use: {
     baseURL,
-    trace: process.env.CI ? 'off' : 'retain-on-failure',
-    screenshot: process.env.CI ? 'off' : 'only-on-failure',
+    trace: retainLocalDiagnostics ? 'retain-on-failure' : 'off',
+    screenshot: retainLocalDiagnostics ? 'only-on-failure' : 'off',
   },
   projects: [
     ...(process.env.QE_STAGING_MODE === 'read-only'

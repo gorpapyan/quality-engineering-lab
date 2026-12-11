@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { runExecutionComparison } from '../../evals/executable-comparison.ts';
+import { parseExternalDataset, runExecutionComparison } from '../../evals/executable-comparison.ts';
 import type {
   ExecutableProvider,
   ExecutableRequest,
@@ -133,4 +133,103 @@ test('a valid-looking but unrelated plan remains in denominator and never runs',
     [3, 0],
     [3, 0],
   ]);
+});
+
+const externalCases: ReturnType<typeof parseExternalDataset> = {
+  schemaVersion: 1,
+  cases: [
+    {
+      requirement: { id: 'HOST-A', text: 'Synthetic replay example A' },
+      rubric: {
+        defect: 'order-replay-creates-duplicate',
+        expectedFailureId: 'replay-id',
+        actions: parseDeclarativePlan(validReplay).steps,
+      },
+    },
+    {
+      requirement: { id: 'HOST-B', text: 'Synthetic payment example B' },
+      rubric: {
+        defect: 'duplicate-payment-effect',
+        expectedFailureId: 'payment-effects',
+        actions: [
+          { action: 'create-order' },
+          { action: 'deliver-payment', status: 'paid' },
+          { action: 'replay-payment' },
+          { action: 'read-order' },
+          { action: 'assert-payment-effects', expected: 1 },
+        ],
+      },
+    },
+    {
+      requirement: { id: 'HOST-C', text: 'Synthetic terminal example C' },
+      rubric: {
+        defect: 'pending-after-failed-payment',
+        expectedFailureId: 'order-status',
+        actions: [
+          { action: 'create-order' },
+          { action: 'deliver-payment', status: 'failed' },
+          { action: 'read-order' },
+          { action: 'assert-status', expected: 'failed' },
+        ],
+      },
+    },
+  ],
+};
+
+test('host-owned dataset validates distinct cases and defect-specific rubric before provider access', async () => {
+  expect(parseExternalDataset(externalCases).cases).toHaveLength(3);
+  expect(() =>
+    parseExternalDataset({
+      ...externalCases,
+      cases: [...externalCases.cases.slice(0, 2), externalCases.cases[0]],
+    }),
+  ).toThrow('invalid-external-dataset');
+  const invalid = structuredClone(externalCases);
+  invalid.cases[1]!.rubric.actions = invalid.cases[1]!.rubric.actions.filter(
+    (step) => step.action !== 'replay-payment',
+  );
+  expect(() => parseExternalDataset(invalid)).toThrow('invalid-external-dataset');
+  await expect(
+    runExecutionComparison(
+      {
+        mode: 'scripted',
+        modelId: 'fixture',
+        propose: () => Promise.reject(new Error('must not contact provider')),
+      },
+      scriptedRunner,
+      undefined,
+      invalid,
+    ),
+  ).rejects.toThrow('invalid-external-dataset');
+});
+
+function hostFixtureProvider(requests: ExecutableRequest[]): ExecutableProvider {
+  const plans = new Map(externalCases.cases.map((row) => [row.requirement.id, row.rubric.actions]));
+  return {
+    mode: 'scripted',
+    modelId: 'host-fixture',
+    propose: (request) => {
+      requests.push(request);
+      if (request.role === 'analyst')
+        return Promise.resolve({
+          requirementId: request.requirement.id,
+          risk: 'Independent synthetic risk',
+        });
+      if (request.role === 'reviewer') return Promise.resolve({ accepted: true });
+      return Promise.resolve({ steps: plans.get(request.requirement.id) });
+    },
+  };
+}
+
+test('external dataset is fingerprinted and rubric never travels to the provider', async () => {
+  const requests: ExecutableRequest[] = [];
+  const provider = hostFixtureProvider(requests);
+  const report = await runExecutionComparison(provider, scriptedRunner, undefined, externalCases);
+  expect(report.dataset).toMatch(/^host-dataset-v1:[0-9a-f]{64}$/);
+  expect(report.rows).toHaveLength(6);
+  expect(report.rows.every((row) => row.passed)).toBe(true);
+  expect(requests.map((r) => r.requirement.id).every((id) => id.startsWith('HOST-'))).toBe(true);
+  expect(JSON.stringify(requests)).not.toMatch(
+    /rubric|expectedFailureId|duplicate-payment-effect/u,
+  );
 });

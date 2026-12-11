@@ -341,3 +341,44 @@ export function mergeSummaries(inventoryInput: unknown, inputs: unknown[]): Merg
     'Merged summary',
   );
 }
+
+/** Reject forged counters before combining previously collected runs. */
+export function validateMergedSummary(input: unknown): MergeResult {
+  const report = validate(mergedSummarySchema, input, 'Historical merged summary');
+  const rows = report.testsById;
+  const stats: Stats = { duration: 0, expected: 0, unexpected: 0, flaky: 0, skipped: 0 };
+  for (const row of rows) stats[row.status] += 1;
+  validateRows(rows, stats);
+  const metrics = computeMetrics(rows, report.metrics.failureSignals.globalErrors);
+  const observed = new Set(rows.map(({ project, id }) => `${project}/${id}`));
+  const missing = new Set(report.missing);
+  const unexpected = new Set(report.unexpected);
+  const failuresOrFlakes = stats.unexpected + stats.flaky + metrics.failureSignals.globalErrors;
+  const expectedTests = rows.length + missing.size - unexpected.size;
+  const gatePassed =
+    missing.size === 0 &&
+    unexpected.size === 0 &&
+    failuresOrFlakes === 0 &&
+    stats.skipped === 0 &&
+    metrics.firstAttempt.passed === rows.length &&
+    metrics.retryAttempts === 0;
+  if (
+    report.shardWallDurationsMs.length < 2 ||
+    report.shardWallDurationsMs.some(({ shard }, index) => shard !== index + 1) ||
+    expectedTests === 0 ||
+    report.tests !== rows.length ||
+    report.expectedTests !== expectedTests ||
+    report.firstAttemptPasses !== metrics.firstAttempt.passed ||
+    report.failuresOrFlakes !== failuresOrFlakes ||
+    report.skipped !== stats.skipped ||
+    report.gatePassed !== gatePassed ||
+    !isDeepStrictEqual(report.metrics, metrics) ||
+    missing.size !== report.missing.length ||
+    unexpected.size !== report.unexpected.length ||
+    [...missing].some((key) => observed.has(key)) ||
+    [...unexpected].some((key) => !observed.has(key))
+  ) {
+    throw new ReportingError('Historical summary disagrees with observed evidence');
+  }
+  return report;
+}

@@ -130,7 +130,22 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       );
     }
   }
-  const app = Fastify({ logger: false, bodyLimit: 16_384 });
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 16_384,
+    requestIdHeader: false,
+    genReqId: (request) => {
+      const supplied = request.headers['x-request-id'];
+      return typeof supplied === 'string' &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(supplied)
+        ? supplied
+        : randomUUID();
+    },
+  });
+  app.addHook('onRequest', (request, reply, done) => {
+    reply.header('x-request-id', request.id);
+    done();
+  });
   const pool = new pg.Pool({
     connectionString: options.databaseUrl,
     connectionTimeoutMillis: 5_000,

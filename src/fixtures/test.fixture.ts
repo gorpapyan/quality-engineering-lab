@@ -4,6 +4,7 @@ import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
 
 import { readConfig, requireLocalCapability, type FrameworkConfig } from '../core/config.js';
 import { withTransport } from '../core/context.js';
+import { diagnosticRunId } from '../core/run-id.js';
 import { TenantFactory } from '../data/tenant.factory.js';
 import { CatalogClient } from '../domains/catalog/catalog.client.js';
 import { CatalogPage } from '../domains/catalog/catalog.page.js';
@@ -13,9 +14,11 @@ import { BuyerPage } from '../domains/orders/buyer.page.js';
 import { ProviderClient } from '../domains/payments/provider.client.js';
 import { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
+import { identifyTest, type TestIdentity } from './test-identity.js';
 
 type Fixtures = {
   frameworkConfig: FrameworkConfig;
+  testIdentity: TestIdentity;
   controlClient: ControlClient;
   tenantFactory: TenantFactory;
   tenant: Tenant;
@@ -29,8 +32,15 @@ type Fixtures = {
   databaseVerifier: MarketplaceDbVerifier;
 };
 
-export const test = base.extend<Fixtures>({
+type WorkerFixtures = { workerRunId: string };
+
+export const test = base.extend<Fixtures, WorkerFixtures>({
+  workerRunId: [diagnosticRunId, { scope: 'worker' }],
   frameworkConfig: [readConfig(process.env), { option: true }],
+
+  testIdentity: async ({ workerRunId }, use, testInfo) => {
+    await use(identifyTest(workerRunId, testInfo));
+  },
 
   baseURL: async ({ frameworkConfig }, use) => {
     await use(frameworkConfig.baseURL);

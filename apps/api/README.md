@@ -6,6 +6,16 @@ The merchant page offers a deliberately narrow catalog flow. The buyer checkout 
 
 Fixture routes are absent when the explicitly supplied control token is not present. The runner must target only an owned, disposable database with locally generated credentials. Do not enable fixture endpoints or synthetic defect modes in a deployed application.
 
+`POST /__test/tenants` seeds one synthetic tenant with role credentials and a product.
+`DELETE /__test/tenants/:tenantId` removes that tenant and its dependent records. Both require the
+local control capability. There is no global reset route: the runner starts an empty disposable
+database, fixtures clean only their owned tenants, and an independent audit verifies zero rows remain.
+
+The provider simulator delivers callbacks explicitly. Scenarios can leave an order pending and
+delay delivery until after the pending assertion, replay the same event, or deliver a failed
+status. This controls ordering without a wall-clock sleep. The health endpoint independently checks
+database readiness.
+
 ## Synthetic regression modes
 
 The harness can select one variant at startup and must explicitly enable a disposable test environment:
@@ -13,5 +23,7 @@ The harness can select one variant at startup and must explicitly enable a dispo
 - `price-not-persisted` returns the proposed price without committing the update.
 - `authorization-status-drift` returns 404 instead of the specified 403; tenant data remains inaccessible and unchanged.
 - `duplicate-payment-effect` increments the synthetic payment-effect counter on an identical replay.
+- `order-replay-creates-duplicate` creates a new order when the same idempotency key is replayed.
+- `pending-after-failed-payment` incorrectly leaves an order pending after a failed payment event.
 
 `contracts/openapi.json` describes the correct behavior only. Test scenarios should assert expected business outcomes independently of that schema.

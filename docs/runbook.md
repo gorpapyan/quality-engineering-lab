@@ -32,7 +32,8 @@ If a shard was cancelled or failed before producing a report, record coverage as
 rerun the complete workflow rather than treating absent results as zero failures.
 
 Hosted runs retain only allowlisted, metadata-only artifacts for seven days. They intentionally
-disable traces and screenshots; reproduce locally with synthetic data to obtain a private trace.
+disable traces and screenshots; reproduce with synthetic loopback data and
+`QE_LOCAL_DIAGNOSTICS=1 npm test -- --project=ui --workers=1` to obtain a private trace.
 Never upload a raw Playwright JSON, HTML report, browser trace, cookie, authorization header,
 or database contents. Review even sanitized evidence before adding it to version control.
 

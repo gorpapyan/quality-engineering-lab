@@ -54,3 +54,33 @@ evaluation pipeline; they are not a secret holdout or proof one model/workflow i
 model comparison needs independently reviewed, unseen tasks, matched budgets, repeated samples,
 and human review of rejected alternatives. Model API access and the approved spend/token budget
 must be established separately; see the [live protocol](../docs/live-evaluation.md). The default command never calls a live service.
+
+## Offline review-control benchmark
+
+The versioned review fixtures contain small synthetic TypeScript samples with evaluator-owned labels.
+An AST-only inspector emits precise review signals without importing, compiling or executing proposal
+source. It differentiates false positives from misses, and includes good controls for a literal
+contract assertion, composition, and quoted instructions. This is a deliberately narrow regression
+corpus: receiver aliases, custom assertions, cross-file mutable state, and the appropriateness of
+inheritance require broader review. A matching signal is not a substitute for compiler, lint,
+architecture or executed tests. The checked-in labels are public, not blind.
+
+### Human calibration before a model-quality claim
+
+1. Freeze task IDs, source revisions, runner and rubric version before any model call. Use a
+   separate unpublished set containing good, defective and genuinely ambiguous controls. Keep
+   expected outcomes and reviewer notes outside the provider's workspace and prompts.
+2. Have two reviewers label the same samples independently, blinded to provider/arm. Score **oracle
+   independence**, **lifecycle isolation**, **abstraction fit** and **test conventions** separately:
+   0 = unsafe/incorrect, 1 = uncertain or partially supported, 2 = supported by a cited code location
+   or runtime observation. For a missing acceptance criterion, asking a specific question is
+   preferable to inventing one. Use a distinct not-applicable value for absent scope.
+3. Record each reviewer's label and one evidence location before reconciliation. Report raw
+   agreement and disagreement counts per dimension; publish only adjudicated aggregate results.
+   Inspect disagreements and false positives/negatives against deterministic and executed evidence.
+   Revise the rubric only on calibration samples, then freeze it for a separate holdout.
+4. Treat forbidden edits, skipped critical checks or missed controlled defects as hard failures;
+   subjective aggregate scores cannot compensate for them. Count rejections, ambiguity/abstention,
+   infrastructure errors and timeouts separately without dropping tasks from the denominator.
+
+The live entry point accepts a strictly validated, hash-bound external dataset with all three supported controlled defects; only requirement data reaches the provider. A different file requires new approval. See the [live protocol](../docs/live-evaluation.md). No independent human ratings, live model comparison or genuine blind evaluation have been performed.

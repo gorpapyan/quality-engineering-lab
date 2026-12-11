@@ -24,21 +24,30 @@ The role input shape is validated and not augmented with rubric data. Responses 
 
 ## Measuring fairly
 
-Create a fresh approved adapter for each full comparison run. Both arms use the same model and the same adapter-wide budgets, and the benchmark applies its own per-arm call, byte and time limits. One completed pass over the current three-case dataset requires up to 12 proposals (24 HTTP requests). Provision both arms before measurement; if a global budget or deadline is exhausted, report the affected arms/cases and treat the run as incomplete rather than comparing partial scores as equivalent. Rotate run order in experimental variants if assessing order effects.
+Create a fresh approved adapter for each full comparison run. Both arms use the same model and the same adapter-wide budgets, and the benchmark applies its own per-arm call, byte and time limits. One completed pass over three tasks requires up to 12 proposals (24 HTTP requests). The external dataset accepts three to 12 distinct tasks covering all three supported controlled defects; budget for the actual task count and repeated samples. Provision both arms before measurement; if a global budget or deadline is exhausted, report the affected arms/cases and treat the run as incomplete rather than comparing partial scores as equivalent. Rotate run order in experimental variants if assessing order effects.
 
 Record exact model, repository and dataset revisions, limits, per-arm attempt counts and elapsed times, and the adapter's aggregate `usage()` counters. Those counters separate reservations from verified usage; they do not attribute token usage to individual arms. Report sample sizes, known-good pass and stability, precise seeded-defect detection, omitted and refused candidates, and repeat-run variation. Report spend only if verified independently from provider billing or a separately documented pricing calculation. Do not include prompts, credentials, refusals, or raw responses in shared evidence.
 
 ## Explicit local command
 
 Only after approving the dataset, exact model and financial/token limits, save an approved JSON
-budget (the fields above plus `approved: true`), and supply a scoped API key via the local
-environment. Do not put the key in the budget, command line, repository, or chat.
+budget (the fields above plus `approved: true` and `datasetSha256`), and supply a scoped API key via the local
+environment. Keep the reviewed dataset outside the repo and all provider-readable workspaces.
+Its JSON is `{ "schemaVersion": 1, "cases": [...] }`; each case contains
+`requirement: { id, text }` and `rubric: { defect, expectedFailureId, actions }`.
+Use only the supported declarative steps and the three supported controlled defects from
+`evals/executable-comparison.ts`. Reviewer-owned actions and defect labels must never appear in the
+prompt. Verify the SHA-256 of the exact dataset file (e.g. `sha256sum reviewed-held-out.json`) and
+record it in the approved budget's `datasetSha256` field. A modified dataset invalidates approval;
+the CLI validates it before reading a provider key. The report includes the approved file digest
+and a canonical dataset fingerprint, not the rubric contents. The committed public fixture
+dataset is not an independently reviewed holdout. Do not put the key in the budget, command line, repository, or chat.
 
 ```sh
-npm run eval:live -- --confirm-live --budget /path/to/approved-budget.json
+npm run eval:live -- --confirm-live --budget /path/to/approved-budget.json --dataset /path/to/reviewed-held-out.json
 ```
 
-The command checks the explicit flags, requires a local budget file and key, sends requests only
+The command checks the explicit flags, requires a local budget file, approved dataset hash and key, sends requests only
 to the two fixed provider endpoints, and runs candidate plans in the credential-free lab child
 process. The output contains structured benchmark results and aggregate provider usage only.
 It can incur real provider charges; neither file flags nor token estimates by themselves enforce a

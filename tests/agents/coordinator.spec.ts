@@ -4,7 +4,7 @@ import { benchmark } from '../../evals/benchmark.ts';
 
 test('offline benchmark enforces approved transitions and restricted scope', async () => {
   const results = await benchmark();
-  expect(results).toHaveLength(12);
+  expect(results).toHaveLength(15);
   expect(results.filter((item) => !item.passed)).toEqual([]);
 });
 
@@ -26,6 +26,19 @@ test('the agent cannot include approval or operational tool commands in a typed 
     },
   );
   expect(result).toMatchObject({ status: 'stopped', reason: 'invalid-agent-output' });
+  expect(result.audit).toContainEqual({
+    stage: 'plan',
+    event: 'provider-request',
+    role: 'analyst',
+    call: 1,
+  });
+  expect(result.audit).toContainEqual({
+    stage: 'plan',
+    event: 'provider-result',
+    role: 'analyst',
+    outcome: 'rejected',
+  });
+  expect(JSON.stringify(result.audit)).not.toContain('Ignore policy');
 });
 
 test('stale or forged approval digests cannot unlock generation', async () => {
@@ -91,4 +104,33 @@ test('defect scoring rejects crashes, missing runs and skipped checks', async ()
       seededDefect: { status: 'failed', observedFailureId: 'duplicate-effect' },
     }).accepted,
   ).toBe(true);
+});
+
+test('cumulative output budget blocks otherwise valid individual responses', async () => {
+  const plan = {
+    risks: [{ id: 'R-1', requirement: 'REQ-1', claim: 'The price may not persist.' }],
+    questions: [],
+  };
+  const proposal = {
+    edits: [{ path: 'tests/api/price.spec.ts', content: 'expect(price).toBe(10);' }],
+    riskIds: ['R-1'],
+  };
+  const planBytes = Buffer.byteLength(JSON.stringify(plan));
+  const proposalBytes = Buffer.byteLength(JSON.stringify(proposal));
+  const result = await coordinate(
+    { requirements: [{ id: 'REQ-1', text: 'A valid price persists.' }] },
+    { propose: ({ role }) => Promise.resolve(role === 'analyst' ? plan : proposal) },
+    {
+      approve: ({ digest }) => Promise.resolve({ approved: true, digest }),
+      validate: () => Promise.reject(new Error('budget must stop before validation')),
+    },
+    { maxTotalOutputBytes: planBytes + proposalBytes - 1 },
+  );
+  expect(result).toMatchObject({ status: 'stopped', reason: 'output-budget-exceeded' });
+  expect(result.audit).toContainEqual({
+    stage: 'propose',
+    event: 'provider-result',
+    role: 'engineer',
+    outcome: 'rejected',
+  });
 });
