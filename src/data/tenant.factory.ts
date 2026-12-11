@@ -1,6 +1,7 @@
 import type { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
 
+/** Own the cleanup ledger for tenants created within a single test scope. */
 export class TenantFactory {
   readonly #client: Pick<ControlClient, 'createTenant' | 'deleteTenant'>;
   readonly #pending = new Set<string>();
@@ -11,6 +12,7 @@ export class TenantFactory {
     this.#client = client;
   }
 
+  /** Register each completed tenant for cleanup and refuse creation after teardown starts. */
   createTenant(): Promise<Tenant> {
     if (this.#closed) {
       return Promise.reject(new Error('Tenant factory is already closing'));
@@ -26,6 +28,7 @@ export class TenantFactory {
     });
   }
 
+  /** Wait for pending creations, then attempt all registered deletions before reporting failures. */
   async cleanup(): Promise<void> {
     this.#closed = true;
     await Promise.allSettled(this.#creating);

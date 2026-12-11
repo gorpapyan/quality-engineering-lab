@@ -7,7 +7,23 @@
   against Zod. Public methods have explicit return types. Use type-only imports.
 - Import built-ins, third-party dependencies, then internal modules. No reverse/circular architecture
   dependencies. Prefer composition and small scoped interfaces over service locators and inheritance.
-- Await every async operation unless explicit supervised concurrency is documented.
+- Await or return every asynchronous operation, or attach an explicit rejection handler to a
+  deliberately nonblocking operation. Bare `void` is not error handling. Cancellation must not
+  defeat a deadline by waiting indefinitely for an external stream.
+- The compiler rejects unused variables/parameters, missing returns and unreachable code.
+  Native JavaScript tooling is linted as well; dynamic evaluation and Function constructors are
+  prohibited. Unused ESLint disable directives fail the lint gate.
+- Page and component helpers use synchronous, read-only locator accessors or typed locator
+  factories; ordinary immutable Locator fields are also valid. Avoid cached ElementHandles,
+  mutable locator fields, and getters that perform browser operations or state changes.
+- Give meaningful locator constructions static, non-sensitive `.describe()` labels for reports.
+  Prefer semantic Playwright locators and stable accessibility/test IDs. Keep isolated readable
+  literals local; extract genuinely repeated text or localized labels at the owning boundary.
+  Do not invent a global selector registry or add cross-domain dependencies merely for reuse.
+- Public framework boundaries document responsibility, lifecycle, errors or side effects when
+  relevant. Comments describe contracts rather than restating obvious TypeScript types.
+  Documentation lint can validate structure, not the semantic truth of prose. See
+  [documentation boundaries](framework-jsdoc.md) and [page-object policy](page-object-lint.md).
 - No fixed sleeps, focused tests, suppressed assertion failures or conditional branches that hide
   checks; prefer locator auto-waiting, bounded polling and separate parameterized cases.
 - Keep business assertions in tests. Runtime response contracts belong in clients; expected results

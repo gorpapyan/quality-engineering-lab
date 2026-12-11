@@ -6,6 +6,7 @@ type PollOptions = Readonly<{
   maxAttempts: number;
 }>;
 
+/** Report exhausted observation attempts without including the last observed payload. */
 export class PollTimeoutError extends Error {
   constructor(attempts: number) {
     super(`Condition not met after ${attempts} polling attempts`);

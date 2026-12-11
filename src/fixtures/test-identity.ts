@@ -13,6 +13,7 @@ function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+/** Preserve a stable opaque test ID and distinguish retries and repeats in attempt evidence. */
 export function identifyTest(
   runId: string,
   testInfo: Pick<TestInfo, 'testId' | 'workerIndex' | 'repeatEachIndex' | 'retry'>,

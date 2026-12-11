@@ -1,4 +1,7 @@
-/** Release a scoped resource on either outcome, without overwriting the primary error. */
+/**
+ * Release the resource after success or failure. When both operations fail, preserve both
+ * errors in an AggregateError with the primary failure first.
+ */
 export async function releaseAfter<T>(
   use: () => T | Promise<T>,
   release: () => Promise<void>,

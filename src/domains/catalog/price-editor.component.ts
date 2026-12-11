@@ -7,10 +7,12 @@ export class PriceEditor {
   readonly #save: Locator;
 
   constructor(page: Page) {
-    this.price = page.getByTestId('product-price');
-    this.error = page.getByRole('alert');
-    this.#input = page.getByLabel('Price in cents');
-    this.#save = page.getByRole('button', { name: 'Save price' });
+    this.price = page.getByTestId('product-price').describe('Displayed catalog price');
+    this.error = page.getByRole('alert').describe('Catalog validation error');
+    this.#input = page.getByLabel('Price in cents').describe('Catalog price input');
+    this.#save = page
+      .getByRole('button', { name: 'Save price' })
+      .describe('Save catalog price button');
   }
 
   async submit(priceInCents: number): Promise<void> {

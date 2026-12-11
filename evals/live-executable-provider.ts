@@ -130,18 +130,25 @@ function parseJson(text: string): unknown {
   }
 }
 
+// Cancellation is best-effort: a supplied stream's cancellation may never settle.
+// Handle rejections explicitly without blocking the bounded caller.
+function cancelResponseBody(response: Response): void {
+  const body = response.body;
+  if (body) body.cancel().catch(() => undefined);
+}
+
 async function readBody(
   response: Response,
   onChunk: (size: number) => void,
   signal: AbortSignal,
 ): Promise<unknown> {
   if (!response.ok || !response.body) {
-    void response.body?.cancel().catch(() => undefined);
+    cancelResponseBody(response);
     throw new LiveProviderError('provider-rejected');
   }
   const reader = response.body.getReader();
   const stopReading = (): void => {
-    void reader.cancel().catch(() => undefined);
+    reader.cancel().catch(() => undefined);
   };
   signal.addEventListener('abort', stopReading, { once: true });
   const utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -247,7 +254,7 @@ export function liveExecutableProvider(options: {
       throw new LiveProviderError('network-error');
     }
     if (signal.aborted) {
-      void response.body?.cancel().catch(() => undefined);
+      cancelResponseBody(response);
       throw new LiveProviderError('cancelled');
     }
     return readBody(
