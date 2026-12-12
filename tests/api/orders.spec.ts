@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
-test('ORD-1 concurrent order retry returns a single order', async ({ buyerClient, product }) => {
+test('ORD-1 concurrent order retry returns a single order', async ({
+  buyerClient,
+  product,
+  databaseVerifier,
+}) => {
   const key = randomUUID();
 
   const [first, second] = await test.step('Submit the same order concurrently', () =>
@@ -11,10 +15,114 @@ test('ORD-1 concurrent order retry returns a single order', async ({ buyerClient
       buyerClient.createOrder(product.id, key),
     ]));
 
-  await test.step('Verify the replay preserves the original order', () => {
+  await test.step('Verify the replay preserves the original order', async () => {
     expect(first.id, 'ORD-1 same order ID on replay').toBe(second.id);
     expect(first.status).toBe('pending');
     expect(second.priceInCents).toBe(product.priceInCents);
+    expect(await databaseVerifier.ownedOrderCount(product.tenantId, product.id)).toBe(1);
+    expect(await buyerClient.getOrder(first.id)).toMatchObject({
+      id: first.id,
+      productId: product.id,
+      status: 'pending',
+      priceInCents: product.priceInCents,
+      paymentEvents: 0,
+    });
+  });
+});
+
+test('ORD-1 repeated order replay preserves one persisted order', async ({
+  buyerClient,
+  product,
+  databaseVerifier,
+}) => {
+  const key = randomUUID();
+
+  const order = await test.step('Create the original order', () =>
+    buyerClient.createOrder(product.id, key));
+
+  await test.step('Verify replays return the original public identity', async () => {
+    const firstReplay = await buyerClient.createOrder(product.id, key);
+    const secondReplay = await buyerClient.createOrder(product.id, key);
+    expect(firstReplay.id).toBe(order.id);
+    expect(secondReplay.id).toBe(order.id);
+  });
+
+  await test.step('Verify exactly one order exists independently of returned identities', async () => {
+    expect(
+      await databaseVerifier.ownedOrderCount(product.tenantId, product.id),
+      'ORD-1 exactly one persisted order',
+    ).toBe(1);
+  });
+});
+
+test('ORD-1 reusing an accepted key with a changed product is rejected without collateral orders', async ({
+  buyerClient,
+  databaseVerifier,
+  product,
+  rawContractRequest,
+  tenant,
+  tenantFactory,
+}) => {
+  const alternate = await tenantFactory.createTenant();
+  const key = randomUUID();
+
+  const order = await test.step('Create the original order with its idempotency key', () =>
+    buyerClient.createOrder(product.id, key));
+
+  const mismatch = await test.step('Submit a different product under the same key', () =>
+    rawContractRequest(tenant.buyerToken, {
+      kind: 'placeOrder',
+      productId: alternate.productId,
+      idempotencyKey: key,
+    }));
+
+  await test.step('Verify conflict and independent owned order counts', async () => {
+    expect(mismatch).toEqual({ status: 409, body: { message: 'Idempotency key already used' } });
+    expect(await buyerClient.getOrder(order.id)).toMatchObject({
+      id: order.id,
+      productId: product.id,
+      status: 'pending',
+      paymentEvents: 0,
+    });
+    expect(await databaseVerifier.ownedOrderCount(product.tenantId, product.id)).toBe(1);
+    expect(await databaseVerifier.ownedOrderCount(alternate.tenantId, alternate.productId)).toBe(0);
+  });
+});
+
+test('AUTH-2 order create and read enforce tenant ownership and reviewed roles', async ({
+  buyerClient,
+  databaseVerifier,
+  product,
+  rawContractRequest,
+  tenant,
+  tenantFactory,
+}) => {
+  const outsider = await tenantFactory.createTenant();
+  const order = await buyerClient.createOrder(product.id, randomUUID());
+
+  await test.step('Reject outsider reads, outsider product orders and merchant writes', async () => {
+    const placeOrder = {
+      kind: 'placeOrder',
+      productId: product.id,
+      idempotencyKey: randomUUID(),
+    } as const;
+    const readOrder = { kind: 'readOrder', orderId: order.id } as const;
+    expect((await rawContractRequest(outsider.buyerToken, readOrder, false)).status).toBe(403);
+    expect((await rawContractRequest(outsider.buyerToken, placeOrder, false)).status).toBe(403);
+    expect((await rawContractRequest(tenant.merchantToken, placeOrder, false)).status).toBe(403);
+    expect((await rawContractRequest(randomUUID(), readOrder, false)).status).toBe(401);
+  });
+
+  await test.step('Confirm permitted reads and unchanged tenant order counts', async () => {
+    expect(
+      await rawContractRequest(tenant.merchantToken, { kind: 'readOrder', orderId: order.id }),
+    ).toMatchObject({ status: 200, body: { id: order.id, tenantId: tenant.tenantId } });
+    expect(await buyerClient.getOrder(order.id)).toMatchObject({
+      status: 'pending',
+      paymentEvents: 0,
+    });
+    expect(await databaseVerifier.ownedOrderCount(tenant.tenantId, product.id)).toBe(1);
+    expect(await databaseVerifier.ownedOrderCount(outsider.tenantId, outsider.productId)).toBe(0);
   });
 });
 
@@ -78,6 +186,7 @@ test('PAY-3 conflicting replay cannot change the terminal payment state', async 
   buyerClient,
   providerClient,
   product,
+  databaseVerifier,
 }) => {
   const order = await buyerClient.createOrder(product.id, randomUUID());
   const eventId = randomUUID();
@@ -88,6 +197,108 @@ test('PAY-3 conflicting replay cannot change the terminal payment state', async 
   const result = await buyerClient.getOrder(order.id);
   expect(result.status).toBe('paid');
   expect(result.paymentEvents).toBe(1);
+  expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+    status: 'paid',
+    paymentEffects: 1,
+    uniqueEvents: 1,
+  });
+});
+
+for (const transition of [
+  { terminal: 'paid', contradictory: 'failed' },
+  { terminal: 'failed', contradictory: 'paid' },
+] as const) {
+  test(`PAY-3 ${transition.terminal} stays terminal after a contradictory new event`, async ({
+    buyerClient,
+    providerClient,
+    product,
+    databaseVerifier,
+  }) => {
+    const order = await buyerClient.createOrder(product.id, randomUUID());
+
+    await test.step('Move the pending order to its terminal state', async () => {
+      expect(await buyerClient.getOrder(order.id)).toMatchObject({
+        status: 'pending',
+        paymentEvents: 0,
+      });
+      expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+        status: 'pending',
+        paymentEffects: 0,
+        uniqueEvents: 0,
+      });
+      expect(
+        await providerClient.deliverPaymentStatus({
+          eventId: randomUUID(),
+          orderId: order.id,
+          status: transition.terminal,
+        }),
+      ).toBe(200);
+    });
+
+    await test.step('Reject a fresh event contradicting the terminal state', async () => {
+      expect(
+        await providerClient.deliverPaymentStatus({
+          eventId: randomUUID(),
+          orderId: order.id,
+          status: transition.contradictory,
+        }),
+      ).toBe(409);
+    });
+
+    await test.step('Verify the terminal state and ledger are unchanged', async () => {
+      expect(await buyerClient.getOrder(order.id)).toMatchObject({
+        status: transition.terminal,
+        paymentEvents: 1,
+      });
+      expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+        status: transition.terminal,
+        paymentEffects: 1,
+        uniqueEvents: 1,
+      });
+    });
+  });
+}
+
+test('PAY-3 a reused event ID cannot settle a different order', async ({
+  buyerClient,
+  providerClient,
+  product,
+  databaseVerifier,
+}) => {
+  const [source, target] = await Promise.all([
+    buyerClient.createOrder(product.id, randomUUID()),
+    buyerClient.createOrder(product.id, randomUUID()),
+  ]);
+  expect(source.id).not.toBe(target.id);
+  const eventId = randomUUID();
+  await providerClient.deliverPayment({ eventId, orderId: source.id, status: 'paid' });
+
+  await test.step('Reject replay directed at a different pending order', async () => {
+    expect(
+      await providerClient.deliverPaymentStatus({ eventId, orderId: target.id, status: 'paid' }),
+    ).toBe(409);
+  });
+
+  await test.step('Verify both orders independently', async () => {
+    expect(await buyerClient.getOrder(source.id)).toMatchObject({
+      status: 'paid',
+      paymentEvents: 1,
+    });
+    expect(await buyerClient.getOrder(target.id)).toMatchObject({
+      status: 'pending',
+      paymentEvents: 0,
+    });
+    expect(await databaseVerifier.paymentState(product.tenantId, source.id)).toEqual({
+      status: 'paid',
+      paymentEffects: 1,
+      uniqueEvents: 1,
+    });
+    expect(await databaseVerifier.paymentState(product.tenantId, target.id)).toEqual({
+      status: 'pending',
+      paymentEffects: 0,
+      uniqueEvents: 0,
+    });
+  });
 });
 
 test('PAY-5 provider outage recovery preserves the payment event', async ({
@@ -100,7 +311,12 @@ test('PAY-5 provider outage recovery preserves the payment event', async ({
 }) => {
   const order = await buyerClient.createOrder(product.id, randomUUID());
   const event = { eventId: randomUUID(), orderId: order.id, status: 'paid' } as const;
-  await controlClient.configurePaymentOutage(product.tenantId, order.id, 2);
+  const failedDeliveriesBeforeRecovery = 2;
+  await controlClient.configurePaymentOutage(
+    product.tenantId,
+    order.id,
+    failedDeliveriesBeforeRecovery,
+  );
   const observations: unknown[] = [];
   const delays: number[] = [];
   const delivered = await paymentDelivery.deliver(event, async (delayMs) => {
@@ -140,7 +356,8 @@ test('PAY-5 persistent outage exhausts the bounded delivery budget', async ({
 }) => {
   const order = await buyerClient.createOrder(product.id, randomUUID());
   const event = { eventId: randomUUID(), orderId: order.id, status: 'paid' } as const;
-  await controlClient.configurePaymentOutage(product.tenantId, order.id, 3);
+  const exhaustedDeliveryBudget = 3;
+  await controlClient.configurePaymentOutage(product.tenantId, order.id, exhaustedDeliveryBudget);
   const delays: number[] = [];
   const delivered = await paymentDelivery.deliver(event, (delayMs) => {
     delays.push(delayMs);
@@ -170,10 +387,16 @@ test('PAY-5 delivery outage is scoped to the selected owned order', async ({
   const other = await tenantFactory.createTenant();
   const affected = await buyerClient.createOrder(product.id, randomUUID());
   const unaffected = await buyerClient.createOrder(product.id, randomUUID());
+  const unauthorizedOutageDeliveries = 2;
+  const scopedOutageDeliveries = 1;
   await expect(
-    controlClient.configurePaymentOutage(other.tenantId, unaffected.id, 2),
+    controlClient.configurePaymentOutage(
+      other.tenantId,
+      unaffected.id,
+      unauthorizedOutageDeliveries,
+    ),
   ).rejects.toMatchObject({ status: 404 });
-  await controlClient.configurePaymentOutage(product.tenantId, affected.id, 1);
+  await controlClient.configurePaymentOutage(product.tenantId, affected.id, scopedOutageDeliveries);
   expect(
     await providerClient.simulateDeliveryStatus({
       eventId: randomUUID(),

@@ -6,6 +6,7 @@ import pageObjectLint from './scripts/lint/page-object-rules.mjs';
 import frameworkJsdoc from './lint/framework-jsdoc.mjs';
 import conventions from './scripts/lint/conventions.mjs';
 import implementationBoundaries from './lint/implementation-boundaries.mjs';
+import assertionGovernance from './lint/assertion-governance.mjs';
 
 export default tseslint.config(
   {
@@ -49,7 +50,7 @@ export default tseslint.config(
   },
   {
     ...playwright.configs['flat/recommended'],
-    files: ['tests/**/*.spec.ts'],
+    files: ['tests/**/*.spec.ts', 'tests/{api,contracts,ui,journeys,support}/**/*.ts'],
     rules: {
       ...playwright.configs['flat/recommended'].rules,
       'playwright/no-wait-for-timeout': 'error',
@@ -80,5 +81,6 @@ export default tseslint.config(
   frameworkJsdoc,
   conventions,
   implementationBoundaries,
+  assertionGovernance,
   prettier,
 );

@@ -15,6 +15,8 @@ const defectVariant = z.enum([
   'authorization-status-drift',
   'duplicate-payment-effect',
   'order-replay-creates-duplicate',
+  'order-replay-hides-duplicate',
+  'checkout-connection-error-copy',
   'pending-after-failed-payment',
   'provider-recovery-drops-event',
 ]);
@@ -350,7 +352,15 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
         'SELECT * FROM orders WHERE tenant_id = $1 AND idempotency_key = $2',
         [principal.tenant_id, idempotencyKey],
       );
-      return { order: stored.rows[0], created: false };
+      const replay = stored.rows[0];
+      if (defect === 'order-replay-hides-duplicate' && replay?.product_id === body.data.productId) {
+        // Laboratory fault: the original response masks an extra durable order row.
+        await client.query(
+          'INSERT INTO orders (id, tenant_id, product_id, idempotency_key, price_in_cents) VALUES ($1, $2, $3, $4, $5)',
+          [randomUUID(), replay.tenant_id, replay.product_id, randomUUID(), replay.price_in_cents],
+        );
+      }
+      return { order: replay, created: false };
     });
     if (!existing.order) return forbidden(reply);
     if (existing.order.product_id !== body.data.productId)
@@ -463,7 +473,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     );
   }
   mountBrowserPage('/merchant', merchantHtml, merchantScript);
-  mountBrowserPage('/buyer', buyerHtml, buyerScript);
+  mountBrowserPage('/buyer', buyerHtml, buyerScript(defect === 'checkout-connection-error-copy'));
 
   return app;
 }

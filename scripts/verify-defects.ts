@@ -8,6 +8,7 @@ import { loadRiskManifest } from './risk-inventory.ts';
 const { defects: cases } = await loadRiskManifest();
 const result = z.object({
   status: z.string(),
+  retry: z.literal(0),
   errors: z.array(z.object({ message: z.string().optional() })).default([]),
 });
 const reportSchema = z.object({
@@ -26,7 +27,7 @@ const specSchema = z.object({
       z.object({
         title: z.string(),
         file: z.string(),
-        tests: z.array(z.object({ results: z.array(result) })),
+        tests: z.array(z.object({ projectName: z.string(), results: z.array(result) })),
       }),
     )
     .optional(),
@@ -34,12 +35,19 @@ const specSchema = z.object({
 });
 function results(
   suites: unknown[],
-): Array<z.infer<typeof result> & { file: string; title: string }> {
+): Array<z.infer<typeof result> & { file: string; title: string; projectName: string }> {
   return suites.flatMap((entry) => {
     const s = specSchema.parse(entry);
     return [
       ...(s.specs ?? []).flatMap(({ file, title, tests }) =>
-        tests.flatMap((test) => test.results.map((attempt) => ({ ...attempt, file, title }))),
+        tests.flatMap((test) =>
+          test.results.map((attempt) => ({
+            ...attempt,
+            file,
+            title,
+            projectName: test.projectName,
+          })),
+        ),
       ),
       ...results(s.suites ?? []),
     ];
@@ -68,7 +76,7 @@ for (const scenario of cases) {
         '--import',
         'tsx',
         'scripts/run-playwright.ts',
-        '--project=api',
+        `--project=${scenario.project}`,
         '--retries=0',
         '--reporter=json',
         '--grep',
@@ -87,6 +95,7 @@ for (const scenario of cases) {
     if (
       !attempt ||
       attempt.file !== scenario.file ||
+      attempt.projectName !== scenario.project ||
       !attempt.title.startsWith(`${scenario.riskId} `) ||
       !attempt.title.includes(scenario.grep)
     )

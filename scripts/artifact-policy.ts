@@ -35,6 +35,8 @@ const failureMarkers = {
   'order-replay-creates-duplicate': 'ORD-1 same order ID on replay',
   'pending-after-failed-payment': 'PAY-2 persisted failed status',
   'provider-recovery-drops-event': 'PAY-5 recovered payment persisted',
+  'order-replay-hides-duplicate': 'ORD-1 exactly one persisted order',
+  'checkout-connection-error-copy': 'PAY-6 intended checkout recovery error',
 } as const;
 const defect = z
   .strictObject({

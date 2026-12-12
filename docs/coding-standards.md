@@ -38,6 +38,10 @@
   method and relevant request identity. Assert the expected UI error, not merely an alert's
   presence. Use business-level `test.step` names without dynamic data or secrets.
   Never retry mutations through generic observation polling.
+- Follow the [assertion and scenario design policy](assertion-and-test-design.md): observe UI with
+  native retrying matchers before extracting values; use exact assertions for completed responses
+  and independent persistent outcomes. Name policy budgets and scenario inputs without turning
+  meaningful status codes or effect counts into opaque global constants.
 - Business specs register through the named custom test fixture. Domain API clients use the injected
   Transport and named domain endpoint contracts; only endpoint modules may declare static
   route templates. Page/component and workflow methods return observations, not business
