@@ -13,7 +13,8 @@ type RawContextFactory = {
 
 type RawOperation =
   | Readonly<{ kind: 'readProduct'; productId: string }>
-  | Readonly<{ kind: 'updatePrice'; productId: string; priceInCents: number }>
+  | Readonly<{ kind: 'updatePrice'; productId: string; priceInCents: number | string }>
+  | Readonly<{ kind: 'readOrder'; orderId: string }>
   | Readonly<{ kind: 'placeOrder'; productId: string; idempotencyKey: string }>
   | Readonly<{ kind: 'deliverPayment'; eventId: string; orderId: string; status: 'paid' }>;
 
@@ -56,6 +57,8 @@ function describeOperation(operation: RawOperation) {
         path: `/products/${checkedIdentifier(operation.productId)}`,
         data: { priceInCents: operation.priceInCents },
       };
+    case 'readOrder':
+      return { method: 'GET', path: `/orders/${checkedIdentifier(operation.orderId)}` };
     case 'placeOrder':
       return {
         method: 'POST',

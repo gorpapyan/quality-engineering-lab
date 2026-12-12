@@ -33,7 +33,11 @@ export const buyerHtml = `<!doctype html>
 </html>
 `;
 
-export const buyerScript = `
+export function buyerScript(incorrectConnectionCopy = false): string {
+  const checkoutConnectionError = incorrectConnectionCopy
+    ? 'Your order was cancelled.'
+    : 'Checkout connection interrupted. Retry to recover your order.';
+  return `
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
 const checkoutForm = byId('checkout-form');
@@ -74,14 +78,9 @@ function showOrder(order) {
   summary.hidden = false;
 }
 
-async function requestOrder(action) {
-  if (busy || !attempt) return;
-  showError('');
-  setBusy(true);
-  const token = sessionStorage.getItem(tokenKey);
-  const auth = { Authorization: 'Bearer ' + token };
+async function fetchOrder(action, auth) {
   try {
-    const response = action === 'place'
+    return action === 'place'
       ? await fetch('/orders', {
           method: 'POST',
           headers: {
@@ -92,6 +91,21 @@ async function requestOrder(action) {
           body: JSON.stringify({ productId: attempt.productId }),
         })
       : await fetch('/orders/' + encodeURIComponent(attempt.orderId), { headers: auth });
+  } catch {
+    throw new Error(action === 'place'
+      ? ${JSON.stringify(checkoutConnectionError)}
+      : 'Could not refresh order status. Try again.');
+  }
+}
+
+async function requestOrder(action) {
+  if (busy || !attempt) return;
+  showError('');
+  setBusy(true);
+  const token = sessionStorage.getItem(tokenKey);
+  const auth = { Authorization: 'Bearer ' + token };
+  try {
+    const response = await fetchOrder(action, auth);
     if (!response.ok) {
       const body = await response.json();
       throw new Error(body.message || 'Order request failed');
@@ -151,3 +165,4 @@ if (sessionStorage.getItem(tokenKey)) {
   }
 }
 `;
+}

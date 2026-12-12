@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Strengthen assertion governance, independent scenario expectations, boundary-value and authorization
+  matrices, order replay persistence and terminal-state tests. Verify independent API and UI oracle
+  defects at exact assertion markers.
+
 - Strengthen Playwright-native semantic matching, response correlation, raw oracle request boundaries,
   automatic sanitized attempt diagnostics and business steps.
 - Add browser checkout recovery scenarios, accessible semantics snapshots, targeted compatibility

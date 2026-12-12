@@ -34,5 +34,7 @@ The harness can select one variant at startup and must explicitly enable a dispo
 - `order-replay-creates-duplicate` creates a new order when the same idempotency key is replayed.
 - `pending-after-failed-payment` incorrectly leaves an order pending after a failed payment event.
 - `provider-recovery-drops-event` acknowledges recovered synthetic delivery without persisting its effect.
+- `order-replay-hides-duplicate` persists a second order but returns the original public order ID.
+- `checkout-connection-error-copy` displays incorrect checkout connection error copy after a browser transport interruption.
 
 `contracts/openapi.json` describes the correct behavior only. Test scenarios should assert expected business outcomes independently of that schema.

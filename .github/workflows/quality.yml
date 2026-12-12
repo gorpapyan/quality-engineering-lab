@@ -167,6 +167,9 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - run: npm ci
+      - name: Install pinned Chromium for controlled UI defects
+        timeout-minutes: 5
+        run: npx playwright install --with-deps chromium
       - run: npm run verify:defects
       - name: Reconcile controlled defects with the risk register
         run: npm run risk:check -- --defect-evidence .qe/defect-evidence.json

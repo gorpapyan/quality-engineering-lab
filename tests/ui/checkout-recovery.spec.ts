@@ -2,35 +2,44 @@ import { randomUUID } from 'node:crypto';
 
 import type { Page, Route } from '@playwright/test';
 
-import { orderEndpoints } from '../../src/domains/orders/order.endpoints.js';
 import { orderSchema } from '../../src/domains/orders/order.schema.js';
 import { expect, test } from '../../src/fixtures/test.fixture.js';
 import { COMMON_ROLES } from '../../src/ui/common.selectors.js';
+import {
+  checkoutEndpoint,
+  checkoutRequestKey,
+  orderResponseFor,
+} from '../support/checkout-response.js';
 
 const CHECKOUT_UNAVAILABLE = 'Checkout temporarily unavailable';
 const REQUEST_TIMEOUT_MS = 5_000;
 
 type FirstAttemptFault = 'not-sent' | 'response-lost';
 
-async function installFault(page: Page, baseURL: string, fault: FirstAttemptFault) {
+async function installFault(
+  page: Page,
+  baseURL: string,
+  productId: string,
+  fault: FirstAttemptFault,
+) {
   const origin = new URL(baseURL);
   if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1') {
     throw new Error('Checkout recovery requires the disposable loopback lab');
   }
-  const endpoint = new URL(orderEndpoints.create.route, origin).href;
+  const endpoint = checkoutEndpoint(origin.href);
   let attempts = 0;
-  let originalKey: string | null = null;
+  let originalKey: string | undefined;
   let reusedKey = false;
   let committedId: string | undefined;
   let upstreamStatus: number | undefined;
   const handler = async (route: Route): Promise<void> => {
     const request = route.request();
-    if (request.method() !== orderEndpoints.create.method) {
+    const key = await checkoutRequestKey(request, page, endpoint, productId);
+    if (key === undefined) {
       await route.fallback();
       return;
     }
     attempts += 1;
-    const key = await request.headerValue('idempotency-key');
     if (attempts === 1) {
       originalKey = key;
       if (fault === 'not-sent') {
@@ -56,8 +65,7 @@ async function installFault(page: Page, baseURL: string, fault: FirstAttemptFaul
       }
       return;
     }
-    reusedKey =
-      attempts === 2 && originalKey !== null && originalKey.length > 0 && key === originalKey;
+    reusedKey = attempts === 2 && key === originalKey;
     if (attempts > 2) {
       await route.abort('failed');
       return;
@@ -67,10 +75,16 @@ async function installFault(page: Page, baseURL: string, fault: FirstAttemptFaul
   const match = (url: URL): boolean => url.href === endpoint;
   await page.route(match, handler);
   return {
-    endpoint,
+    retryResponse: () => {
+      const key = originalKey;
+      if (!key) throw new Error('Checkout response oracle requires an observed first attempt');
+      return page.waitForResponse(orderResponseFor(page, origin.href, productId, key), {
+        timeout: REQUEST_TIMEOUT_MS,
+      });
+    },
     observed: () => ({ attempts, reusedKey, committedId, upstreamStatus }),
     remove: async () => {
-      originalKey = null;
+      originalKey = undefined;
       await page.unroute(match, handler);
     },
   };
@@ -83,12 +97,18 @@ for (const scenario of [
     title: 'PAY-6 buyer retries checkout after a 503 before any order was committed',
     fault: 'not-sent',
     countAfterFault: 0,
+    expectedError: 'Checkout temporarily unavailable',
+    upstreamStatus: undefined,
+    committedBeforeRetry: false,
     retryStatus: 201,
   },
   {
     title: 'PAY-6 buyer recovers the original order when the committed response was lost',
     fault: 'response-lost',
     countAfterFault: 1,
+    expectedError: 'Checkout connection interrupted. Retry to recover your order.',
+    upstreamStatus: 201,
+    committedBeforeRetry: true,
     retryStatus: 200,
   },
 ] as const) {
@@ -103,7 +123,12 @@ for (const scenario of [
       databaseVerifier,
       product,
     }) => {
-      const fault = await installFault(buyerBrowserPage, frameworkConfig.baseURL, scenario.fault);
+      const fault = await installFault(
+        buyerBrowserPage,
+        frameworkConfig.baseURL,
+        product.id,
+        scenario.fault,
+      );
       const alert = buyerBrowserPage
         .getByRole(COMMON_ROLES.ALERT)
         .describe('Checkout recovery error alert');
@@ -113,26 +138,18 @@ for (const scenario of [
           expect(await verifyCount()).toBe(0);
           await buyerPage.placeOrder(product.id);
           await expect(alert).toBeVisible();
-          await expect(alert).toHaveText(
-            scenario.fault === 'not-sent' ? CHECKOUT_UNAVAILABLE : /\S/u,
+          await expect(alert, 'PAY-6 intended checkout recovery error').toHaveText(
+            scenario.expectedError,
           );
           await expect(buyerPage.orderId).toBeHidden();
           expect(await verifyCount()).toBe(scenario.countAfterFault);
           expect(fault.observed().attempts).toBe(1);
-          expect(fault.observed().upstreamStatus).toBe(scenario.countAfterFault ? 201 : undefined);
+          expect(fault.observed().upstreamStatus).toBe(scenario.upstreamStatus);
         });
 
         const orderId =
           await test.step('Retry checkout with the original attempt identity', async () => {
-            const [response] = await Promise.all([
-              buyerBrowserPage.waitForResponse(
-                (candidate) =>
-                  candidate.url() === fault.endpoint &&
-                  candidate.request().method() === orderEndpoints.create.method,
-                { timeout: REQUEST_TIMEOUT_MS },
-              ),
-              buyerPage.retryOrder(),
-            ]);
+            const [response] = await Promise.all([fault.retryResponse(), buyerPage.retryOrder()]);
             expect(response.status()).toBe(scenario.retryStatus);
             expect(fault.observed().attempts).toBe(2);
             expect(
@@ -143,14 +160,14 @@ for (const scenario of [
             await expect(buyerPage.status).toHaveText('pending');
             const orderId = orderSchema.parse(await response.json()).id;
             await expect(buyerPage.orderId).toHaveText(orderId);
-            expect(fault.observed().committedId).toBe(
-              scenario.countAfterFault ? orderId : undefined,
-            );
+            expect(fault.observed().committedId === orderId).toBe(scenario.committedBeforeRetry);
+            expect(fault.observed().committedId !== undefined).toBe(scenario.committedBeforeRetry);
             expect(await verifyCount()).toBe(1);
             expect(await buyerClient.getOrder(orderId)).toMatchObject({
               id: orderId,
               tenantId: product.tenantId,
               productId: product.id,
+              priceInCents: product.priceInCents,
               status: 'pending',
               paymentEvents: 0,
             });

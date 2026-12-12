@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 import { ESLint } from 'eslint';
@@ -130,6 +131,14 @@ for (const probe of positive) {
 console.log(
   `All ${probes.length + nativeProbes.length + supportProbes.length + 1} seeded code-style violations detected; ${positive.length} positive controls passed`,
 );
+
+// Run real-file typed probes in a fresh process; TS project service caches in-memory text.
+const assertionVerifier = spawnSync(
+  process.execPath,
+  ['--import', 'tsx', 'scripts/verify-assertion-rules.ts'],
+  { stdio: 'inherit' },
+);
+if (assertionVerifier.status !== 0) throw new Error('Typed assertion verification failed');
 
 // Compile only an in-memory fixture with the real project options. No fixture is emitted or run.
 const configPath = resolve('tsconfig.json');

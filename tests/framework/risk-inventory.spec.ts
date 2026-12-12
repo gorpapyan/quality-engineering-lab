@@ -136,6 +136,60 @@ test('rejects invalid versions, duplicate risks or ownership, and incorrect defe
   ).toThrow('Invalid controlled defect mapping');
 });
 
+test('controlled UI defect mappings require the exact project and one registered test', () => {
+  const ui = 'ui/checkout-recovery.spec.ts';
+  const uiManifest = {
+    version: 1,
+    risks: [
+      {
+        id: 'PAY-6',
+        status: 'automated',
+        statement: 'Checkout interruption is recoverable',
+        oracle: 'Exact error and persisted order state after retry',
+        owners: [{ project: 'ui', file: ui, minTests: 1 }],
+      },
+    ],
+    defects: [
+      {
+        project: 'ui',
+        defect: 'checkout-connection-error-copy',
+        riskId: 'PAY-6',
+        file: ui,
+        grep: 'PAY-6 intended checkout recovery',
+        marker: 'PAY-6 intended checkout recovery error',
+      },
+    ],
+  };
+  const entry = {
+    ...discoverOne('PAY-6 intended checkout recovery', first, ui),
+    tests: [{ projectName: 'ui', expectedStatus: 'passed' }],
+  };
+  expect(createRiskReport(uiManifest, report(entry)).defects).toEqual([
+    {
+      id: 'checkout-connection-error-copy',
+      riskId: 'PAY-6',
+      testId: first,
+      expectedFailure: 'PAY-6 intended checkout recovery error',
+    },
+  ]);
+  expect(() =>
+    parseRiskManifest({
+      ...uiManifest,
+      defects: [{ ...uiManifest.defects[0], project: 'api' }],
+    }),
+  ).toThrow('Invalid controlled defect mapping');
+  expect(() =>
+    createRiskReport(
+      uiManifest,
+      report(entry, {
+        ...entry,
+        id: second,
+        title: 'PAY-6 intended checkout recovery alternative',
+      }),
+    ),
+  ).toThrow('must select exactly one registered UI test');
+});
+
 test('reviewed defect registry exactly matches the independent publication allowlist', async () => {
   const registered = await loadRiskManifest();
   expect(

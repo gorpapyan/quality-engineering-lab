@@ -1,6 +1,34 @@
 # Verification evidence
 
-## Verified mainline snapshot (PR #14)
+## Verified mainline snapshot (PR #15)
+
+Main commit `91e8b336af63300713574e8b44ded8645f0b9f27` exactly matched corrected reviewed
+candidate `13c3f1dac3f02b36821a9594c85516b316f43677`. The
+[final main quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49020657701)
+passed 131 framework + 52 agent + 26 integration tests (209 core), exact 13+13 first-attempt
+reconciliation, 19/19 registered risks, 6/6 intended controlled defects, pinned PostgreSQL, zero
+residual rows and zero exemptions. [Corrected browser matrix](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49020098624)
+passed all 39 compatibility identities. [Offline comparison](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49020053384)
+completed 48 actual isolated invocations (36 known-good passes, 12 precise controlled defects),
+zero live model calls or model spend. The first failed lint/ARIA runs below remain historical evidence.
+No new tag, live model, native mobile or real staging claims.
+
+## Assertion and test-design upgrade candidate
+
+See [assertion and scenario design](assertion-and-test-design.md). The local integrated code
+passed 134 framework, 52 agent, 31 API/contract tests and independent zero-row cleanup.
+The static gate detected all 21 earlier and 22 new typed assertion violations, alongside
+five positive controls and four compiler diagnostics. The risk register discovered 20/20
+registered risks and 42 base integration identities, with eight mapped controlled defects.
+All seven API-controlled variants failed at their intended assertions in isolated local runs.
+The hidden-duplicate response mutant returned the original ID yet persisted extra rows; the
+new independent SQL assertion detected it at the intended marker. The eighth browser baseline
+failed before execution because the pinned Chromium executable was missing; no browser defect
+detection is claimed and the complete local defect gate correctly remains red. The incorrect
+checkout-copy variant requires real hosted browser execution.
+Official PR quality/defect, compatibility, and offline workflows are required before merging.
+
+## Historical verified mainline snapshot (PR #14)
 
 Main commit `49e107bd6cb5f5a361036ccc61278d3e968583e8`, merged December 12, 2026 UTC,
 exactly matched the reviewed candidate tree. It is not a new version tag.
@@ -41,7 +69,7 @@ The repeated offline study on clean code revision `59055e782bbf8681a7a54029bbdf7
 completed 48 real disposable-lab invocations (36 known-good passes, 12 precise faults,
 both arms 6/6 tasks); only documentation/workflow trigger coverage changed subsequently.
 No external model calls or spend. The hosted offline study will verify the exact final
-candidate independently. Current mainline evidence remains the PR #14 snapshot above.
+candidate independently. The PR #15 candidate subsequently completed hosted verification as recorded above.
 
 The first [candidate quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49019410180)
 reported a flaky typed-lint probe. A process-local reproduction showed that linting virtual
@@ -53,8 +81,8 @@ passed 34 of 39 tests; the five checkout ARIA cases rejected an independently in
 baseline that omitted the actual visible Product ID label and required input attribute.
 The expectation is corrected against reviewed markup and observed accessibility semantics,
 retaining exact children and strengthening the required attribute. The original failed runs
-remain recorded. The corrected candidate requires fresh hosted verification; no gate
-or assertion is waived.
+remain recorded. The corrected candidate subsequently passed every required hosted check; no gate
+or assertion was waived.
 
 ## Historical hosted snapshot (PR #13)
 

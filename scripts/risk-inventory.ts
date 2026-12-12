@@ -25,7 +25,9 @@ const risk = z.discriminatedUnion('status', [
   }),
   z.strictObject({ ...common, status: z.literal('planned'), reason: note }),
 ]);
+const defectProject = z.enum(['api', 'ui']);
 const mapping = z.strictObject({
+  project: defectProject.optional().default('api'),
   defect: z.string().regex(/^[a-z][a-z0-9-]{2,79}$/),
   riskId,
   file,
@@ -114,7 +116,7 @@ export function parseRiskManifest(input: unknown): RiskManifest {
       row?.status !== 'automated' ||
       !defect.grep.startsWith(`${row.id} `) ||
       !defect.marker.startsWith(`${row.id} `) ||
-      !row.owners.some((item) => item.project === 'api' && item.file === defect.file)
+      !row.owners.some((item) => item.project === defect.project && item.file === defect.file)
     )
       throw new Error(`Invalid controlled defect mapping for ${defect.defect}`);
   }
@@ -188,9 +190,10 @@ export function createRiskReport(rawManifest: unknown, rawDiscovery: unknown): R
   if (missing.length) throw new Error(`Missing required risk ownership: ${missing.join(', ')}`);
 
   const defects = manifest.defects.map((defect) => {
-    // Mirror the runner grep selection across *all* API leaves so collisions in other specs fail.
+    // Mirror runner grep selection across every leaf of the registered project.
     const matched = leaves.filter(
-      (entry) => entry.tests[0]?.projectName === 'api' && entry.title.includes(defect.grep),
+      (entry) =>
+        entry.tests[0]?.projectName === defect.project && entry.title.includes(defect.grep),
     );
     const [test] = matched;
     if (
@@ -200,7 +203,7 @@ export function createRiskReport(rawManifest: unknown, rawDiscovery: unknown): R
       !test.title.startsWith(`${defect.riskId} `)
     )
       throw new Error(
-        `Controlled defect ${defect.defect} must select exactly one registered API test`,
+        `Controlled defect ${defect.defect} must select exactly one registered ${defect.project === 'api' ? 'API' : 'UI'} test`,
       );
     return {
       id: defect.defect,

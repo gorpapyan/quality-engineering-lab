@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../src/fixtures/test.fixture.js';
+import { expectedUsd } from '../support/usd-expectation.js';
 
 // This journey exercises two signed-in roles. Keep their browser state out of raw artifacts.
 test.use({
@@ -71,20 +72,22 @@ test('ROLE-1 merchant catalog and buyer checkout stay isolated while sharing bus
     await proveBrowser(buyerBrowserPage, origin, 'buyer');
   });
 
-  const priceInCents = 3700;
+  // Use a nonzero cent remainder to exercise the displayed precision as well as persistence.
+  const priceInCents = 3745;
+  const displayedPrice = expectedUsd(priceInCents);
 
   await test.step('Update the merchant catalog price', async () => {
     await catalogPage.updatePrice(product.id, priceInCents);
-    await expect(catalogPage.price).toHaveText('$37.00');
+    await expect(catalogPage.price).toHaveText(displayedPrice);
     expect(await catalogClient.getProduct(product.id)).toMatchObject({ priceInCents });
   });
 
   const orderId = await test.step('Place and verify the pending buyer order', async () => {
     await buyerPage.placeOrder(product.id);
-    await expect(buyerPage.total).toHaveText('$37.00');
+    await expect(buyerPage.total).toHaveText(displayedPrice);
     await expect(buyerPage.status).toHaveText('pending');
+    await expect(buyerPage.orderId).toHaveText(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu);
     const orderId = await buyerPage.orderId.innerText();
-    expect(orderId).toMatch(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu);
     expect(await buyerClient.getOrder(orderId)).toMatchObject({
       productId: product.id,
       priceInCents,
@@ -99,7 +102,7 @@ test('ROLE-1 merchant catalog and buyer checkout stay isolated while sharing bus
     await buyerPage.refreshStatus();
     await expect(buyerPage.status).toHaveText('paid');
     await expect(merchantBrowserPage).toHaveURL(new URL('/merchant', origin).href);
-    await expect(catalogPage.price).toHaveText('$37.00');
+    await expect(catalogPage.price).toHaveText(displayedPrice);
     expect(await databaseVerifier.paymentState(tenant.tenantId, orderId)).toEqual({
       status: 'paid',
       paymentEffects: 1,

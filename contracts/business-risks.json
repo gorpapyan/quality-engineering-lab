@@ -4,13 +4,13 @@
     {
       "id": "CAT-1",
       "statement": "A valid merchant price change persists",
-      "oracle": "Reload and independent API GET",
+      "oracle": "Scoped minimum and maximum valid price boundaries; reload and independent API GET confirm durable state",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/catalog.spec.ts",
-          "minTests": 1
+          "minTests": 3
         },
         {
           "project": "ui",
@@ -22,13 +22,13 @@
     {
       "id": "CAT-2",
       "statement": "An invalid price leaves the stored price unchanged",
-      "oracle": "Error plus independent GET confirming the original price",
+      "oracle": "Exact error response across inadmissible price partitions plus independent GET confirming unchanged record",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/catalog.spec.ts",
-          "minTests": 1
+          "minTests": 5
         },
         {
           "project": "ui",
@@ -39,27 +39,27 @@
     },
     {
       "id": "AUTH-1",
-      "statement": "A merchant cannot read or change another tenant’s product",
-      "oracle": "Exact 403 and unchanged owner record",
+      "statement": "Catalog reads and updates obey merchant/buyer and tenant boundaries",
+      "oracle": "Reviewed role and tenant operation matrix, exact response statuses and independently unchanged owner record",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/catalog.spec.ts",
-          "minTests": 1
+          "minTests": 5
         }
       ]
     },
     {
       "id": "ORD-1",
-      "statement": "Concurrent order retries with the same idempotency key identify one order",
-      "oracle": "Identical order IDs across concurrent requests and expected pending status and price",
+      "statement": "Concurrent and sequential order retries preserve one order; conflicting key reuse is rejected",
+      "oracle": "Same order ID across retries, independent scoped SQL row count and initial order state, exact key/payload conflict and untouched foreign record",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/orders.spec.ts",
-          "minTests": 1
+          "minTests": 3
         }
       ]
     },
@@ -91,14 +91,14 @@
     },
     {
       "id": "PAY-3",
-      "statement": "A conflicting provider replay cannot change terminal payment state",
-      "oracle": "Conflicting status rejected and terminal state preserved",
+      "statement": "Conflicting provider replays cannot change terminal payment state or reassign an event",
+      "oracle": "Reviewed terminal state and event-identity decision table checks exact rejection and unchanged API/SQL state",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/orders.spec.ts",
-          "minTests": 1
+          "minTests": 4
         }
       ]
     },
@@ -240,7 +240,7 @@
     {
       "id": "PAY-6",
       "statement": "A buyer can recover from checkout transport failure without duplicate order or payment effects",
-      "oracle": "Scoped browser fault injection before delivery and after real commit, stable retry identity, visible error/recovery and independent persisted order and payment state",
+      "oracle": "Scoped browser fault injection before delivery and after real commit, stable retry identity, exact intended customer-facing errors and independent persisted order and payment state",
       "status": "automated",
       "owners": [
         {
@@ -259,6 +259,19 @@
         {
           "project": "ui",
           "file": "ui/checkout-semantics.spec.ts",
+          "minTests": 1
+        }
+      ]
+    },
+    {
+      "id": "AUTH-2",
+      "statement": "Order creation and reads enforce tenant and role boundaries",
+      "oracle": "Exact reviewed API responses for allowed and forbidden operations; independent scoped SQL counts and unchanged persisted order",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
           "minTests": 1
         }
       ]
@@ -306,6 +319,21 @@
       "file": "api/orders.spec.ts",
       "grep": "PAY-5 provider outage recovery",
       "marker": "PAY-5 recovered payment persisted"
+    },
+    {
+      "defect": "order-replay-hides-duplicate",
+      "riskId": "ORD-1",
+      "file": "api/orders.spec.ts",
+      "grep": "ORD-1 repeated order replay preserves one persisted order",
+      "marker": "ORD-1 exactly one persisted order"
+    },
+    {
+      "project": "ui",
+      "defect": "checkout-connection-error-copy",
+      "riskId": "PAY-6",
+      "file": "ui/checkout-recovery.spec.ts",
+      "grep": "PAY-6 buyer recovers the original order when the committed response was lost",
+      "marker": "PAY-6 intended checkout recovery error"
     }
   ]
 }

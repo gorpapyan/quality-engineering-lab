@@ -13,7 +13,7 @@ failure, unregistered risk ID, wrong owner, duplicated test, or missing required
 Run `npm run risk:check` for a portable discovery-only report; the quality, merged-summary and
 defect jobs validate their applicable evidence independently.
 
-Controlled defects bind a risk to one API test, one title filter, and one expected failure marker.
+Controlled defects bind a risk to one registered API or UI test, one title filter, and one expected failure marker.
 Discovery checks that the filter selects that exact test; the controlled-defect runner consumes the
 same map and compares a clean baseline with the disposable defective version. Selector validation
 probes do not count as controlled SUT defects.
@@ -57,6 +57,7 @@ business-risk credit.
 
 Defect variants exist only in the disposable SUT and independently change selected behavior.
 Known-good tests must pass; variant tests must fail on the intended assertion, not startup.
+See [assertion and scenario design](assertion-and-test-design.md) for boundary analysis, authorization decision tables, state-transition partitions and independent test oracle review. Controlled UI defects run using pinned Chromium; the exact project, test and first-attempt failure marker must match.
 
 The integration merge gate compares every executed project/test ID to an independently generated discovery inventory from the same checkout. Duplicate, missing, unexpected, skipped and flaky results fail; a smaller green shard set is not sufficient.
 
