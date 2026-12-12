@@ -7,6 +7,8 @@ The SUT never imports the framework; the framework never imports SUT internals. 
 starts/stops the application and a disposable local database. Agents are optional and isolated from
 normal execution.
 
+[Framework layer map and enforced dependency matrix](archify/README.md) complement this design explanation.
+
 ```mermaid
 flowchart TD
   Tests --> Fixtures

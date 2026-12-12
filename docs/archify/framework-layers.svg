@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 1068" width="1290" height="1068" role="img" aria-labelledby="title description" font-family="system-ui,Arial,sans-serif">
+<title id="title">Framework implementation layers</title>
+<desc id="description">Responsibility view · Arrows show typical composition, not every permitted import. Independently rendered static preview of the authored diagram data.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#65788f"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087c71"/></marker></defs>
+<rect x="0" y="0" width="1290" height="1068" rx="0" fill="#f6f8fc" stroke="none"/>
+<text x="36" y="34" fill="#087c71" font-size="13" font-weight="700" text-anchor="start">QUALITY ENGINEERING LAB  /  v0.2.0</text>
+<text x="36" y="66" fill="#12263b" font-size="27" font-weight="700" text-anchor="start">Framework implementation layers</text>
+<text x="36" y="89" fill="#52647b" font-size="14" font-weight="400" text-anchor="start">Responsibility view · Arrows show typical composition, not every permitted import</text>
+<text x="36" y="123" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">01  ·  SCENARIOS &amp; INDEPENDENT EXPECTATIONS</text>
+<rect x="36" y="136" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="146" width="4" height="100" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="165" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">UI &amp; journeys</text>
+<text x="54" y="186" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">tests/ui · tests/journeys</text>
+<text x="54" y="214" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Business behavior, web-first assertions</text>
+<text x="54" y="233" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Role isolation and recovery</text>
+<rect x="447" y="136" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="447" y="146" width="4" height="100" rx="2" fill="#3866aa" stroke="none"/>
+<text x="465" y="165" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">API &amp; wire contracts</text>
+<text x="465" y="186" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">tests/api · tests/contracts</text>
+<text x="465" y="214" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Status, schema, business outcomes</text>
+<text x="465" y="233" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Reviewed contract oracle</text>
+<rect x="858" y="136" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="858" y="146" width="4" height="100" rx="2" fill="#3866aa" stroke="none"/>
+<text x="876" y="165" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Framework &amp; agent checks</text>
+<text x="876" y="186" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">tests/framework · tests/agents</text>
+<text x="876" y="214" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Governance, reliability and offline protocol</text>
+<text x="876" y="233" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Self-tests and controlled negatives</text>
+<polyline points="644,256 644,277" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="36" y="288" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">02  ·  PLAYWRIGHT COMPOSITION ROOT</text>
+<rect x="36" y="301" width="1217" height="112" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="311" width="4" height="92" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="330" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Test-scoped dependency injection</text>
+<text x="54" y="351" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/fixtures/test.fixture.ts</text>
+<text x="54" y="379" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Own or inject role pages, typed clients, workflows, tenant data, raw HTTP and DB verifier.</text>
+<text x="54" y="398" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Resource setup and teardown are scoped; business assertions remain in the specs.</text>
+<polyline points="644,413 644,434" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="36" y="445" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">03  ·  REUSABLE BUSINESS CAPABILITIES</text>
+<rect x="36" y="458" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="468" width="4" height="100" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="487" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Workflows</text>
+<text x="54" y="508" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/workflows</text>
+<text x="54" y="536" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Checkout and payment delivery</text>
+<text x="54" y="555" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Compose actions; no business assertions</text>
+<rect x="447" y="458" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="447" y="468" width="4" height="100" rx="2" fill="#3866aa" stroke="none"/>
+<text x="465" y="487" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Data factories</text>
+<text x="465" y="508" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/data</text>
+<text x="465" y="536" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Owned tenant/product setup and cleanup</text>
+<text x="465" y="555" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Parallel-safe data lifecycle</text>
+<rect x="858" y="458" width="395" height="120" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="858" y="468" width="4" height="100" rx="2" fill="#087c71" stroke="none"/>
+<text x="876" y="487" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Independent adapters</text>
+<text x="876" y="508" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/adapters</text>
+<text x="876" y="536" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Read-only SQL verification</text>
+<text x="876" y="555" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Separate opt-in staging health adapter</text>
+<polyline points="644,578 644,599" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="36" y="610" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">04  ·  DOMAIN OWNERSHIP</text>
+<rect x="36" y="623" width="602" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="633" width="4" height="103" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="652" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Page &amp; component objects</text>
+<text x="54" y="673" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/domains/catalog · src/domains/orders</text>
+<text x="54" y="701" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Semantic locators from named selector contracts</text>
+<text x="54" y="720" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Catalog price editor and buyer interaction</text>
+<rect x="650" y="623" width="603" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="633" width="4" height="103" rx="2" fill="#3866aa" stroke="none"/>
+<text x="668" y="652" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Typed domain clients &amp; contracts</text>
+<text x="668" y="673" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/domains/{catalog,orders,payments,tenants}</text>
+<text x="668" y="701" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Endpoint declarations, bounded requests, Zod schemas</text>
+<text x="668" y="720" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No cross-domain imports; workflows compose domains</text>
+<polyline points="644,746 644,767" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="36" y="778" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">05  ·  FOUNDATIONAL UTILITIES</text>
+<rect x="36" y="791" width="602" height="118" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="801" width="4" height="98" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="820" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Core</text>
+<text x="54" y="841" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/core</text>
+<text x="54" y="869" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Transport, endpoint, config, context, polling</text>
+<text x="54" y="888" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Resource lifecycle and run identity</text>
+<rect x="650" y="791" width="603" height="118" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="801" width="4" height="98" rx="2" fill="#087c71" stroke="none"/>
+<text x="668" y="820" fill="#12263b" font-size="18" font-weight="700" text-anchor="start">Shared UI selectors</text>
+<text x="668" y="841" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">src/ui</text>
+<text x="668" y="869" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Reusable selector constants; no browser state</text>
+<text x="668" y="888" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">UI-only ownership</text>
+<rect x="36" y="935" width="1217" height="95" rx="12" fill="#e5f4f0" stroke="none"/>
+<text x="54" y="961" fill="#087c71" font-size="16" font-weight="700" text-anchor="start">Separate boundaries</text>
+<text x="54" y="985" fill="#24364b" font-size="14" font-weight="400" text-anchor="start">infra/ starts the disposable Fastify + PostgreSQL lab; apps/ does not import the framework.</text>
+<text x="54" y="1008" fill="#24364b" font-size="14" font-weight="400" text-anchor="start">contracts/ and scripts/ verify evidence; agents/ and evals/ are optional, not required for normal tests.</text>
+<text x="36" y="1048" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Static preview · Authored diagram data · Archify renderer not used · Illustrative, not measured performance</text>
+</svg>
