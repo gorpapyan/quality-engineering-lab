@@ -31,7 +31,9 @@
     "test:staging": "node --import tsx scripts/run-playwright.ts --project=staging",
     "contract:check": "node --import tsx scripts/check-contract-compatibility.ts",
     "risk:check": "node --import tsx scripts/run-risk-check.ts",
-    "archify:check": "node scripts/check-archify-visuals.mjs"
+    "archify:check": "node scripts/check-archify-visuals.mjs",
+    "visuals:render": "node scripts/render-visual-previews.mjs",
+    "visuals:check": "node scripts/render-visual-previews.mjs --check"
   },
   "dependencies": {
     "fastify": "5.12.9",

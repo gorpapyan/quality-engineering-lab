@@ -29,7 +29,10 @@ For a code-level explanation of patterns and tradeoffs, see [design patterns](do
 The initial [v0.1.0 evidence pack](docs/evidence/release-v0.1.0.md) remains unchanged.
 The [v0.2.0 candidate evidence](docs/evidence/release-v0.2.0.md) describes its verified implementation baseline and the release gates.
 The latest verified mainline snapshot is recorded in [verification evidence](docs/verification.md).
-Optional [Archify visualization candidates](docs/archify/README.md) pin the public source revision; the test runner does not depend on Archify.
+[Architecture and order-replay visuals](docs/archify/README.md) pin the public source revision;
+GitHub displays the static previews directly and the test runner does not depend on Archify.
+
+![Runtime and independent verification architecture](docs/archify/runtime-architecture.svg)
 
 ## Quick start
 

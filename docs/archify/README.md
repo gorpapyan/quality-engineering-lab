@@ -5,6 +5,23 @@ The existing [architecture overview](../architecture-overview.md) and
 Archify is an optional **authoring and visualization** tool, not part of the quality runner,
 a product dependency, or a test oracle.
 
+## View the diagrams
+
+These static SVG previews are generated independently from our authored JSON and checked into
+the repo. They render directly on GitHub, without installing or running Archify.
+
+### Runtime and verification
+
+![Architecture showing test composition, execution paths, independent SQL and CI evidence](runtime-architecture.svg)
+
+### Order replay and independent persistence verification
+
+![Sequence showing a repeated order request with matching IDs, then independent SQL count](order-replay.svg)
+
+Regenerate with `npm run visuals:render` and check exact consistency with
+`npm run visuals:check`. The layouts are deliberately static and reviewable. Interactive
+Archify HTML is still pending review of the upstream bundle.
+
 ## Included candidates
 
 - [Runtime and verification architecture](runtime.architecture.json): 11 components, including

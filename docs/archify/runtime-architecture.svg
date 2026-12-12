@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1310 700" width="1310" height="700" role="img" aria-labelledby="title description" font-family="system-ui,Arial,sans-serif">
+<title id="title">Quality Engineering Lab | Runtime and verification</title>
+<desc id="description">v0.2.0: synthetic runtime and independent evidence. Independently rendered static preview of the authored diagram data.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#65788f"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087c71"/></marker></defs>
+<rect x="0" y="0" width="1310" height="700" rx="0" fill="#f6f8fc" stroke="none"/>
+<text x="36" y="34" fill="#087c71" font-size="13" font-weight="700" text-anchor="start">QUALITY ENGINEERING LAB  /  v0.2.0</text>
+<text x="36" y="66" fill="#12263b" font-size="27" font-weight="700" text-anchor="start">Runtime and verification</text>
+<text x="36" y="89" fill="#52647b" font-size="14" font-weight="400" text-anchor="start">v0.2.0: synthetic runtime and independent evidence</text>
+<text x="36" y="111" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">TEST DESIGN &amp; COMPOSITION</text>
+<text x="650" y="111" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">EXECUTION &amp; INDEPENDENT OBSERVATION</text>
+<text x="180" y="552" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">EVIDENCE RECONCILIATION</text>
+<polyline points="286,299 330,299" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="308" y="290" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">inject</text>
+<polyline points="580,280 604,280 604,157 650,157" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="612" y="148" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">role page</text>
+<polyline points="580,292 618,292 618,257 650,257" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="612" y="248" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">client</text>
+<polyline points="580,306 618,306 618,357 650,357" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="609" y="348" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">raw oracle</text>
+<polyline points="580,318 604,318 604,457 650,457" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="612" y="448" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">read-only</text>
+<polyline points="900,157 935,157 935,287 1020,287" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="962" y="278" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">UI</text>
+<polyline points="900,257 970,257 970,307 1020,307" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="987" y="298" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">HTTP</text>
+<polyline points="900,357 972,357 972,327 1020,327" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="992" y="353" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">wire</text>
+<polyline points="1145,339 1145,425" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="1196" y="385" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">transactions</text>
+<polyline points="900,457 1020,457" fill="none" stroke="#087c71" stroke-width="2"  marker-end="url(#green)"/>
+<text x="960" y="448" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">verify</text>
+<polyline points="161,331 161,575" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="205" y="451" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">discovery</text>
+<polyline points="286,607 330,607" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<text x="308" y="598" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">reconcile</text>
+<polyline points="1145,189 1145,275" fill="none" stroke="#65788f" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="1184" y="235" fill="#52647b" font-size="11" font-weight="400" text-anchor="middle">fresh lab</text>
+<rect x="36" y="267" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="275" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="50" y="293" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Playwright specs</text>
+<text x="50" y="314" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">UI · API · contract · journey</text>
+<rect x="330" y="267" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="330" y="275" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="344" y="293" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Scoped fixtures</text>
+<text x="344" y="314" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Own and dispose test data</text>
+<rect x="650" y="125" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="133" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="664" y="151" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Role browser pages</text>
+<text x="664" y="172" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Merchant / buyer isolated</text>
+<rect x="650" y="225" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="233" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="664" y="251" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Typed API transport</text>
+<text x="664" y="272" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Bounded HTTP</text>
+<rect x="650" y="325" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="333" width="4" height="48" rx="2" fill="#087c71" stroke="none"/>
+<text x="664" y="351" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Raw contract oracle</text>
+<text x="664" y="372" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Independent bounded requests</text>
+<rect x="650" y="425" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="433" width="4" height="48" rx="2" fill="#087c71" stroke="none"/>
+<text x="664" y="451" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Read-only SQL oracle</text>
+<text x="664" y="472" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Tenant and product scope</text>
+<rect x="1020" y="275" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="1020" y="283" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="1034" y="301" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Fastify synthetic SUT</text>
+<text x="1034" y="322" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Marketplace UI and REST</text>
+<rect x="1020" y="425" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="1020" y="433" width="4" height="48" rx="2" fill="#8d63bd" stroke="none"/>
+<text x="1034" y="451" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">PostgreSQL</text>
+<text x="1034" y="472" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Disposable real engine</text>
+<rect x="36" y="575" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="583" width="4" height="48" rx="2" fill="#087c71" stroke="none"/>
+<text x="50" y="601" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Risk inventory</text>
+<text x="50" y="622" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Reviewed ownership</text>
+<rect x="330" y="575" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="330" y="583" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="344" y="601" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">GitHub Actions gates</text>
+<text x="344" y="622" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">First attempts and defect evidence</text>
+<rect x="1020" y="125" width="250" height="64" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="1020" y="133" width="4" height="48" rx="2" fill="#3866aa" stroke="none"/>
+<text x="1034" y="151" fill="#12263b" font-size="16" font-weight="650" text-anchor="start">Offline plan executor</text>
+<text x="1034" y="172" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Scripted proposals only</text>
+<rect x="650" y="558" width="620" height="93" rx="12" fill="#e5f4f0" stroke="none"/>
+<text x="666" y="583" fill="#087c71" font-size="16" font-weight="700" text-anchor="start">Why the architecture matters</text>
+<text x="666" y="606" fill="#24364b" font-size="14" font-weight="400" text-anchor="start">SQL verifies persisted state independently from the application response.</text>
+<text x="666" y="629" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">20 risks · 8 controlled defects · Offline evaluation is not live model accuracy.</text>
+<text x="36" y="680" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Static preview · Authored diagram data · Archify renderer not used · Illustrative, not measured performance</text>
+</svg>

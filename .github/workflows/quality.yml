@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - name: Verify source-backed visualization inputs
-        run: npm run archify:check
+        run: npm run archify:check && npm run visuals:check
       - run: npm run secrets:check -- --history
       - name: Independently scan tracked source and reachable history
         timeout-minutes: 3
