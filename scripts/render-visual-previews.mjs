@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import ts from 'typescript';
 
 const directory = new URL('../docs/archify/', import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, directory), 'utf8'));
@@ -147,9 +148,269 @@ function sequence(data) {
   body.push(text(672, 849, 'Same response IDs but SQL count = 3. The test fails.', 14));
   return frame(data, 1280, 925, body);
 }
+
+function layers() {
+  const body = [];
+  const panel = (x, y, width, height, title, path, details, accent = '#3866aa') => {
+    body.push(rect(x, y, width, height, '#fff', '#ccd7e5'));
+    body.push(rect(x, y + 10, 4, height - 20, accent, 'none', 2));
+    body.push(text(x + 18, y + 29, title, 18, '#12263b', 'start', 700));
+    body.push(text(x + 18, y + 50, path, 12, '#52647b', 'start', 600));
+    for (const [i, line] of details.entries()) body.push(text(x + 18, y + 78 + i * 19, line, 13));
+  };
+  const heading = (y, label) => body.push(text(36, y, label, 12, '#52647b', 'start', 700));
+  heading(123, '01  ·  SCENARIOS & INDEPENDENT EXPECTATIONS');
+  panel(36, 136, 395, 120, 'UI & journeys', 'tests/ui · tests/journeys', [
+    'Business behavior, web-first assertions',
+    'Role isolation and recovery',
+  ]);
+  panel(447, 136, 395, 120, 'API & wire contracts', 'tests/api · tests/contracts', [
+    'Status, schema, business outcomes',
+    'Reviewed contract oracle',
+  ]);
+  panel(858, 136, 395, 120, 'Framework & agent checks', 'tests/framework · tests/agents', [
+    'Governance, reliability and offline protocol',
+    'Self-tests and controlled negatives',
+  ]);
+  body.push(arrow('644,256 644,277'));
+  heading(288, '02  ·  PLAYWRIGHT COMPOSITION ROOT');
+  panel(
+    36,
+    301,
+    1217,
+    112,
+    'Test-scoped dependency injection',
+    'src/fixtures/test.fixture.ts',
+    [
+      'Own or inject role pages, typed clients, workflows, tenant data, raw HTTP and DB verifier.',
+      'Resource setup and teardown are scoped; business assertions remain in the specs.',
+    ],
+    '#087c71',
+  );
+  body.push(arrow('644,413 644,434'));
+  heading(445, '03  ·  REUSABLE BUSINESS CAPABILITIES');
+  panel(36, 458, 395, 120, 'Workflows', 'src/workflows', [
+    'Checkout and payment delivery',
+    'Compose actions; no business assertions',
+  ]);
+  panel(447, 458, 395, 120, 'Data factories', 'src/data', [
+    'Owned tenant/product setup and cleanup',
+    'Parallel-safe data lifecycle',
+  ]);
+  panel(
+    858,
+    458,
+    395,
+    120,
+    'Independent adapters',
+    'src/adapters',
+    ['Read-only SQL verification', 'Separate opt-in staging health adapter'],
+    '#087c71',
+  );
+  body.push(arrow('644,578 644,599'));
+  heading(610, '04  ·  DOMAIN OWNERSHIP');
+  panel(36, 623, 602, 123, 'Page & component objects', 'src/domains/catalog · src/domains/orders', [
+    'Semantic locators from named selector contracts',
+    'Catalog price editor and buyer interaction',
+  ]);
+  panel(
+    650,
+    623,
+    603,
+    123,
+    'Typed domain clients & contracts',
+    'src/domains/{catalog,orders,payments,tenants}',
+    [
+      'Endpoint declarations, bounded requests, Zod schemas',
+      'No cross-domain imports; workflows compose domains',
+    ],
+  );
+  body.push(arrow('644,746 644,767'));
+  heading(778, '05  ·  FOUNDATIONAL UTILITIES');
+  panel(36, 791, 602, 118, 'Core', 'src/core', [
+    'Transport, endpoint, config, context, polling',
+    'Resource lifecycle and run identity',
+  ]);
+  panel(
+    650,
+    791,
+    603,
+    118,
+    'Shared UI selectors',
+    'src/ui',
+    ['Reusable selector constants; no browser state', 'UI-only ownership'],
+    '#087c71',
+  );
+  body.push(rect(36, 935, 1217, 95, '#e5f4f0'));
+  body.push(text(54, 961, 'Separate boundaries', 16, '#087c71', 'start', 700));
+  body.push(
+    text(
+      54,
+      985,
+      'infra/ starts the disposable Fastify + PostgreSQL lab; apps/ does not import the framework.',
+      14,
+    ),
+  );
+  body.push(
+    text(
+      54,
+      1008,
+      'contracts/ and scripts/ verify evidence; agents/ and evals/ are optional, not required for normal tests.',
+      14,
+    ),
+  );
+  return frame(
+    {
+      meta: {
+        title: 'Framework implementation layers',
+        subtitle:
+          'Responsibility view · Arrows show typical composition, not every permitted import',
+      },
+    },
+    1290,
+    1068,
+    body,
+  );
+}
+function dependencyPolicy() {
+  // Read the actual executable area allowlist without running or duplicating its policy.
+  const source = ts.createSourceFile(
+    'check-architecture.ts',
+    readFileSync(new URL('./check-architecture.ts', import.meta.url), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const declarations = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations]);
+  const declaration = declarations.find(
+    (entry) => ts.isIdentifier(entry.name) && entry.name.text === 'allowed',
+  );
+  if (!declaration?.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) {
+    throw new Error('Architecture policy layout changed; review dependency visual');
+  }
+  const policy = new Map();
+  for (const property of declaration.initializer.properties) {
+    if (
+      !ts.isPropertyAssignment(property) ||
+      (!ts.isIdentifier(property.name) && !ts.isStringLiteral(property.name)) ||
+      !ts.isArrayLiteralExpression(property.initializer) ||
+      !property.initializer.elements.every(ts.isStringLiteral)
+    ) {
+      throw new Error('Unsupported architecture policy declaration');
+    }
+    policy.set(
+      property.name.text,
+      new Set(property.initializer.elements.map((element) => element.text)),
+    );
+  }
+  const areas = [
+    'tests',
+    'src/fixtures',
+    'src/workflows',
+    'src/data',
+    'src/adapters',
+    'src/domains',
+    'src/core',
+    'src/ui',
+    'contracts',
+    'scripts',
+    'infra',
+    'apps',
+    'agents',
+    'evals',
+  ];
+  const targets = new Set([
+    ...policy.keys(),
+    ...[...policy.values()].flatMap((values) => [...values]),
+  ]);
+  if (targets.size !== areas.length || areas.some((area) => !targets.has(area))) {
+    throw new Error('Architecture areas changed; review matrix layout');
+  }
+  const body = [];
+  const col = 67;
+  const row = 31;
+  const origin = 245;
+  const top = 229;
+  const names = new Map(areas.map((area) => [area, area.replace('src/', '')]));
+  body.push(text(36, 124, 'FROM ↓', 12, '#52647b', 'start', 700));
+  body.push(text(origin, 124, 'TO →', 12, '#52647b', 'start', 700));
+  body.push(text(36, 210, 'Importer area', 13, '#52647b', 'start', 700));
+  for (const [index, area] of areas.entries()) {
+    const x = origin + index * col + col / 2;
+    body.push(
+      `<g transform="translate(${x} 216) rotate(-58)">${text(0, 0, names.get(area), 12, '#52647b', 'start', 600)}</g>`,
+    );
+  }
+  for (const [i, area] of areas.filter((name) => policy.has(name)).entries()) {
+    const y = top + i * row;
+    body.push(text(36, y + 21, area, 14, '#24364b', 'start', 550));
+    for (const [j, target] of areas.entries()) {
+      const x = origin + j * col;
+      const allowed = policy.get(area).has(target);
+      body.push(rect(x + 2, y + 2, col - 4, row - 4, allowed ? '#d7eee7' : '#e8edf4', 'none', 4));
+      body.push(
+        text(
+          x + col / 2,
+          y + 21,
+          allowed ? '✓' : '·',
+          16,
+          allowed ? '#087c71' : '#8795a8',
+          'middle',
+          700,
+        ),
+      );
+    }
+  }
+  const bottom = top + policy.size * row;
+  body.push(rect(36, bottom + 22, 1217, 70, '#e5f4f0'));
+  body.push(
+    text(
+      54,
+      bottom + 46,
+      '✓ Area-level permission  ·  · Forbidden at area level',
+      15,
+      '#087c71',
+      'start',
+      700,
+    ),
+  );
+  body.push(
+    text(
+      54,
+      bottom + 69,
+      'Allowed does not mean an edge exists or every file may import it. Additional rules narrow these permissions.',
+      13,
+    ),
+  );
+  body.push(text(36, bottom + 121, 'ADDITIONAL ENFORCED BOUNDARIES', 12, '#52647b', 'start', 700));
+  const rules = [
+    'Specs receive adapters/workflows through fixtures (framework self-tests and staging adapter exceptions).',
+    'Domain clients use only core transport/endpoint; cross-domain imports and dependency cycles are rejected.',
+    'Selector modules depend on selector modules only; consumers are restricted to UI-owned code and UI/journey specs.',
+    'Actual module resolution checks aliases and type-only imports; nonliteral dynamic imports and CommonJS are rejected.',
+  ];
+  for (const [index, rule] of rules.entries())
+    body.push(text(36, bottom + 146 + index * 24, '• ' + rule, 14));
+  return frame(
+    {
+      meta: {
+        title: 'Framework dependency boundaries',
+        subtitle:
+          'Generated from scripts/check-architecture.ts · Area-level import policy, not measured dependencies',
+      },
+    },
+    1290,
+    bottom + 285,
+    body,
+  );
+}
+
 const previews = [
   ['runtime-architecture.svg', architecture(read('runtime.architecture.json'))],
   ['order-replay.svg', sequence(read('order-replay.sequence.json'))],
+  ['framework-layers.svg', layers()],
+  ['dependency-policy.svg', dependencyPolicy()],
 ];
 for (const [name, contents] of previews) {
   const target = new URL(name, directory);
@@ -160,6 +421,7 @@ for (const [name, contents] of previews) {
   }
 }
 console.log(
-  'Two independent static SVG previews ' +
+  previews.length +
+    ' independent static SVG previews ' +
     (process.argv.includes('--check') ? 'verified.' : 'generated.'),
 );

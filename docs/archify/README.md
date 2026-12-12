@@ -7,8 +7,25 @@ a product dependency, or a test oracle.
 
 ## View the diagrams
 
-These static SVG previews are generated independently from our authored JSON and checked into
-the repo. They render directly on GitHub, without installing or running Archify.
+These static SVG previews are generated independently from our authored JSON, implementation
+responsibilities and executable dependency policy, and checked into the repo. They render directly on GitHub, without installing or running Archify.
+
+### Framework implementation layers
+
+![Framework layers and test-scoped composition](framework-layers.svg)
+
+Read this as a responsibility and composition view, not an exhaustive import graph. The
+[source architecture](../architecture.md), [fixture composition](../../src/fixtures/test.fixture.ts)
+and [domain modules](../../src/domains) describe the implementations.
+
+### Enforced dependency boundaries
+
+![Matrix of area-level dependency permissions](dependency-policy.svg)
+
+This matrix is generated directly from the area-level allowlist in the
+[architecture checker](../../scripts/check-architecture.ts). Green cells mean area-level permission,
+not observed imports; file-level rules, domain ownership, selector restrictions and cycle detection
+further constrain allowed edges. The contracts directory contains reference JSON, not a source importer.
 
 ### Runtime and verification
 
@@ -19,7 +36,7 @@ the repo. They render directly on GitHub, without installing or running Archify.
 ![Sequence showing a repeated order request with matching IDs, then independent SQL count](order-replay.svg)
 
 Regenerate with `npm run visuals:render` and check exact consistency with
-`npm run visuals:check`. The layouts are deliberately static and reviewable. Interactive
+`npm run visuals:check`. The layouts are deliberately static and reviewable. The matrix automatically tracks the checked-in allowlist. Interactive
 Archify HTML is still pending review of the upstream bundle.
 
 ## Included candidates
