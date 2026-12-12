@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "ORD-1 | Matching IDs are not proof of one order",
+    "subtitle": "Observed test design at v0.2.0; vertical spacing is illustrative",
+    "output": ".qe/archify/order-replay.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "column_fit": "spread",
+    "viewBox": [1200, 760],
+    "repository": {
+      "url": "https://github.com/gorpapyan/quality-engineering-lab",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "0bc73eb4d7cb19ce42c609215a99432833666d3e"
+    },
+    "parentHref": "runtime-architecture.html"
+  },
+  "participants": [
+    {
+      "id": "spec",
+      "type": "frontend",
+      "label": "ORD-1 spec",
+      "sublabel": "Independent oracle",
+      "explanation": "Creates original order then repeats with the same key twice, compares IDs and counts persisted rows.",
+      "sources": [
+        {
+          "path": "tests/api/orders.spec.ts",
+          "line": 33,
+          "end_line": 56,
+          "label": "Test and failure marker"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Order API",
+      "sublabel": "Synthetic checkout",
+      "explanation": "Returns 201 on creation and 200 on same-product replay. Controlled fault stores an extra row but returns original identity.",
+      "sources": [
+        {
+          "path": "apps/api/app.ts",
+          "line": 333,
+          "end_line": 368,
+          "label": "Idempotency implementation"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Scoped persisted rows",
+      "explanation": "Stores actual orders and independent count by tenant and product.",
+      "sources": [
+        {
+          "path": "apps/api/app.ts",
+          "line": 342,
+          "end_line": 363,
+          "label": "Persisted rows and replay"
+        },
+        {
+          "path": "src/adapters/marketplace-db.ts",
+          "line": 34,
+          "end_line": 42,
+          "label": "Independent SQL count"
+        }
+      ]
+    },
+    {
+      "id": "oracle",
+      "type": "security",
+      "label": "SQL verifier",
+      "sublabel": "Separate observation",
+      "explanation": "Checks count independent of API response IDs.",
+      "sources": [
+        {
+          "path": "src/adapters/marketplace-db.ts",
+          "line": 34,
+          "end_line": 42,
+          "label": "Scoped query"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 280,
+      "label": "Original order"
+    },
+    {
+      "from": 285,
+      "to": 495,
+      "label": "Repeat accepted key twice"
+    },
+    {
+      "from": 500,
+      "to": 700,
+      "label": "Independent verification"
+    }
+  ],
+  "messages": [
+    {
+      "id": "original",
+      "from": "spec",
+      "to": "api",
+      "y": 160,
+      "label": "Create order with key K",
+      "variant": "emphasis"
+    },
+    {
+      "id": "insert",
+      "from": "api",
+      "to": "db",
+      "y": 195,
+      "label": "Insert owned order",
+      "variant": "default"
+    },
+    {
+      "id": "created",
+      "from": "api",
+      "to": "spec",
+      "y": 245,
+      "label": "201 · original ID",
+      "variant": "return"
+    },
+    {
+      "id": "replay-1",
+      "from": "spec",
+      "to": "api",
+      "y": 300,
+      "label": "Replay same key and product",
+      "variant": "emphasis"
+    },
+    {
+      "id": "lookup",
+      "from": "api",
+      "to": "db",
+      "y": 340,
+      "label": "Read existing row; fault may insert extra",
+      "variant": "default"
+    },
+    {
+      "id": "response-1",
+      "from": "api",
+      "to": "spec",
+      "y": 390,
+      "label": "200 · original ID",
+      "variant": "return"
+    },
+    {
+      "id": "replay-2",
+      "from": "spec",
+      "to": "api",
+      "y": 430,
+      "label": "Repeat identical request",
+      "variant": "default"
+    },
+    {
+      "id": "response-2",
+      "from": "api",
+      "to": "spec",
+      "y": 475,
+      "label": "200 · original ID again",
+      "variant": "return"
+    },
+    {
+      "id": "count",
+      "from": "spec",
+      "to": "oracle",
+      "y": 520,
+      "label": "Verify scoped row count",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read",
+      "from": "oracle",
+      "to": "db",
+      "y": 565,
+      "label": "COUNT by tenant and product",
+      "variant": "default"
+    },
+    {
+      "id": "rows",
+      "from": "db",
+      "to": "oracle",
+      "y": 615,
+      "label": "1 baseline; 3 in seeded variant",
+      "variant": "return"
+    },
+    {
+      "id": "assert",
+      "from": "oracle",
+      "to": "spec",
+      "y": 665,
+      "label": "Return observed row count",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "False-green fault",
+      "items": [
+        "Both replay IDs can match even though two extra rows were committed.",
+        "Controlled mutant fails at the named SQL count assertion, not a startup exception."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Baseline",
+      "items": [
+        "Known-good replay preserves one order.",
+        "The actual value comes from a separately scoped read-only SQL query."
+      ]
+    }
+  ]
+}

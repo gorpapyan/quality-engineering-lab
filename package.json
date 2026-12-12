@@ -30,7 +30,8 @@
     "eval:live": "node --import tsx scripts/run-live-executable-comparison.ts",
     "test:staging": "node --import tsx scripts/run-playwright.ts --project=staging",
     "contract:check": "node --import tsx scripts/check-contract-compatibility.ts",
-    "risk:check": "node --import tsx scripts/run-risk-check.ts"
+    "risk:check": "node --import tsx scripts/run-risk-check.ts",
+    "archify:check": "node scripts/check-archify-visuals.mjs"
   },
   "dependencies": {
     "fastify": "5.12.9",
