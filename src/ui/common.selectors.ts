@@ -1,6 +1,8 @@
 // Shared accessibility vocabulary and exact labels in the synthetic merchant and buyer views.
 export const COMMON_ROLES = {
   BUTTON: 'button',
+  MAIN: 'main',
+  REGION: 'region',
   ALERT: 'alert',
 } as const;
 

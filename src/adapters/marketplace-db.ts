@@ -31,6 +31,16 @@ export class MarketplaceDbVerifier {
   async close(): Promise<void> {
     await this.#client.end();
   }
+  /** Count orders only for the owned tenant and its selected fixture product. */
+  async ownedOrderCount(tenantId: string, productId: string): Promise<number> {
+    const result = await this.#client.query<{ order_count: number }>(
+      'SELECT count(*)::int AS order_count FROM orders WHERE tenant_id=$1 AND product_id=$2',
+      [tenantId, productId],
+    );
+    const count = result.rows[0]?.order_count;
+    if (count === undefined) throw new Error('Owned order count was not returned');
+    return count;
+  }
   async paymentState(tenantId: string, orderId: string): Promise<PaymentState> {
     const result = await this.#client.query<{
       status: string;

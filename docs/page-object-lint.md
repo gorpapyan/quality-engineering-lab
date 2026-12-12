@@ -44,7 +44,7 @@ import { COMMON_ROLES } from '../../ui/common.selectors.js';
 import { BUYER_BUTTONS } from './buyer.selectors.js';
 
 const placeOrder = page
-  .getByRole(COMMON_ROLES.BUTTON, { name: BUYER_BUTTONS.PLACE_ORDER })
+  .getByRole(COMMON_ROLES.BUTTON, { name: BUYER_BUTTONS.PLACE_ORDER, exact: true })
   .describe('Place buyer order button');
 ```
 

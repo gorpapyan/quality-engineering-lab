@@ -47,6 +47,14 @@ pending, and another order remains unaffected. The public webhook accepts the sa
 transactionally; its contract is unchanged. This is not a production provider, durable
 redelivery service, process-restart guarantee, or wall-clock backoff benchmark.
 
+PAY-6 adds browser-side transport recovery rather than replacing PAY-5 or normal E2E.
+Target only the owned checkout request. Exercise a pre-commit interruption and an
+acknowledgment loss after real database commit; verify stable retry identity and one persisted
+order/payment effect. A11Y-2 uses the native Playwright accessibility tree to protect stable
+checkout semantics; it complements, not replaces, the scoped Axe scan. Browser/device
+compatibility results are separate from the base exact risk inventory, not additional
+business-risk credit.
+
 Defect variants exist only in the disposable SUT and independently change selected behavior.
 Known-good tests must pass; variant tests must fail on the intended assertion, not startup.
 
@@ -54,13 +62,17 @@ The integration merge gate compares every executed project/test ID to an indepen
 
 ## CI lanes
 
-| Lane                    | Trigger                                        | Scope                                                                                                                                             |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fast quality gates      | PR, main, scheduled/manual                     | Toolchain, source/privacy guards, lint, types, architecture, framework and offline agent unit tests; reviewed-base OpenAPI compatibility on PRs.  |
-| Sharded integration     | After quality gates                            | API and contract regression together with Chromium UI smoke and journeys; exact discovery inventory must match executed tests across both shards. |
-| Controlled defects      | After quality gates                            | Expected assertion failures against fresh deliberately defective local applications, with a known-good baseline and cleanup audit.                |
-| Browser compatibility   | Weekday nights and manual runs                 | Chromium, Firefox and WebKit UI smoke. Weekdays balance feedback with CI minutes; use manual dispatch for release candidates.                     |
-| Optional staging health | Explicit local invocation with approved origin | Isolated, read-only HTTPS health check. Never mixed with local suites or included in public CI.                                                   |
+| Lane                    | Trigger                                        | Scope                                                                                                                                                                                                          |
+| ----------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fast quality gates      | PR, main, scheduled/manual                     | Toolchain, source/privacy guards, lint, types, architecture, framework and offline agent unit tests; reviewed-base OpenAPI compatibility on PRs.                                                               |
+| Sharded integration     | After quality gates                            | API and contract regression together with Chromium UI smoke and journeys; exact discovery inventory must match executed tests across both shards.                                                              |
+| Controlled defects      | After quality gates                            | Expected assertion failures against fresh deliberately defective local applications, with a known-good baseline and cleanup audit.                                                                             |
+| Browser compatibility   | Weekday nights and manual runs                 | Chromium, Firefox and WebKit desktop UI; critical journeys on Firefox/WebKit; focused checkout checks in emulated mobile Chrome/Safari. Exact first-attempt compatibility results reconcile against discovery. |
+| Optional staging health | Explicit local invocation with approved origin | Isolated, read-only HTTPS health check. Never mixed with local suites or included in public CI.                                                                                                                |
 
 Sharding distributes the complete integration inventory, rather than using changed-file heuristics
 to omit checks. A smaller green subset is not equivalent to a complete green run.
+
+The mobile projects emulate device characteristics; they are not real handset or native iOS/Android
+tests. The checkout ARIA snapshot complements, rather than replaces, the separately owned Axe scan.
+The snapshots check the blank signed-in form and stable pending-order controls without recording dynamic order values in the expectations.

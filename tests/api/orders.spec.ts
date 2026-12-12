@@ -4,13 +4,18 @@ import { test, expect } from '../../src/fixtures/test.fixture.js';
 
 test('ORD-1 concurrent order retry returns a single order', async ({ buyerClient, product }) => {
   const key = randomUUID();
-  const [first, second] = await Promise.all([
-    buyerClient.createOrder(product.id, key),
-    buyerClient.createOrder(product.id, key),
-  ]);
-  expect(first.id, 'ORD-1 same order ID on replay').toBe(second.id);
-  expect(first.status).toBe('pending');
-  expect(second.priceInCents).toBe(product.priceInCents);
+
+  const [first, second] = await test.step('Submit the same order concurrently', () =>
+    Promise.all([
+      buyerClient.createOrder(product.id, key),
+      buyerClient.createOrder(product.id, key),
+    ]));
+
+  await test.step('Verify the replay preserves the original order', () => {
+    expect(first.id, 'ORD-1 same order ID on replay').toBe(second.id);
+    expect(first.status).toBe('pending');
+    expect(second.priceInCents).toBe(product.priceInCents);
+  });
 });
 
 test('PAY-1 duplicate provider callback produces one payment effect', async ({
@@ -19,20 +24,27 @@ test('PAY-1 duplicate provider callback produces one payment effect', async ({
   product,
   databaseVerifier,
 }) => {
-  const order = await buyerClient.createOrder(product.id, randomUUID());
+  const order = await test.step('Create the order to settle', () =>
+    buyerClient.createOrder(product.id, randomUUID()));
+
   const event = { eventId: randomUUID(), orderId: order.id, status: 'paid' } as const;
-  await Promise.all([
-    providerClient.deliverPayment(event),
-    providerClient.deliverPayment(event),
-    providerClient.deliverPayment(event),
-  ]);
-  const result = await buyerClient.getOrder(order.id);
-  expect(result.status).toBe('paid');
-  expect(result.paymentEvents, 'PAY-1 unique payment effect').toBe(1);
-  expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
-    status: 'paid',
-    paymentEffects: 1,
-    uniqueEvents: 1,
+
+  await test.step('Deliver the same payment event concurrently', () =>
+    Promise.all([
+      providerClient.deliverPayment(event),
+      providerClient.deliverPayment(event),
+      providerClient.deliverPayment(event),
+    ]));
+
+  await test.step('Verify one financial effect in the API and database', async () => {
+    const result = await buyerClient.getOrder(order.id);
+    expect(result.status).toBe('paid');
+    expect(result.paymentEvents, 'PAY-1 unique payment effect').toBe(1);
+    expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+      status: 'paid',
+      paymentEffects: 1,
+      uniqueEvents: 1,
+    });
   });
 });
 

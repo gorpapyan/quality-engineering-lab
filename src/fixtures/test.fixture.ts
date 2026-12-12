@@ -15,12 +15,16 @@ import { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
 import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
 import { PaymentDeliveryWorkflow } from '../workflows/payment-delivery.workflow.js';
+import { annotateBusinessAttempt, attachBusinessFailure } from './business-diagnostics.js';
+import { rawContractRequester, type RawContractRequest } from './raw-contract-request.js';
 import { withRoleBrowserPage } from './role-browser.js';
 import { identifyTest, type TestIdentity } from './test-identity.js';
 
 type Fixtures = {
   frameworkConfig: FrameworkConfig;
+  rawContractRequest: RawContractRequest;
   testIdentity: TestIdentity;
+  businessDiagnostics: void;
   controlClient: ControlClient;
   tenantFactory: TenantFactory;
   tenant: Tenant;
@@ -48,8 +52,24 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(identifyTest(workerRunId, testInfo));
   },
 
+  businessDiagnostics: [
+    async ({ testIdentity }, use, testInfo) => {
+      annotateBusinessAttempt(testInfo, testIdentity);
+      try {
+        await use();
+      } finally {
+        await attachBusinessFailure(testInfo, testIdentity);
+      }
+    },
+    { auto: true },
+  ],
+
   baseURL: async ({ frameworkConfig }, use) => {
     await use(frameworkConfig.baseURL);
+  },
+
+  rawContractRequest: async ({ playwright, frameworkConfig }, use) => {
+    await use(rawContractRequester(playwright.request, frameworkConfig));
   },
 
   controlClient: async ({ playwright, frameworkConfig }, use) => {

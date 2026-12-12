@@ -4,7 +4,7 @@
 2. Run static gates, framework tests, then API and browser checks. If startup fails, preserve
    diagnostic output and do not label it a product defect.
 3. For test failure, reproduce the exact test with one worker and controlled input. Inspect
-   sanitized HTTP status/correlation identifiers and browser trace. Classify product behavior,
+   sanitized transport status/correlation identifiers and attempt metadata. Classify product behavior,
    framework error, environment error, or flaky result. Do not increase retries or weaken
    assertions to conceal a defect.
 4. Check data isolation with repeated runs and two workers; compare report counts across shards.
@@ -20,7 +20,7 @@
 | Independent contract compatibility                    | PR against its base commit                   | Inspect the reviewed contract diff; require review for unsupported schema constructs.                                                              |
 | Integration shards and exact inventory reconciliation | Every quality run                            | Diagnose the first failing step; inspect metadata and reproduce only the affected test. Missing shard evidence is an unresolved run, never a pass. |
 | Known-good versus seeded defect detection             | Every quality run                            | Require the known-good run to pass and the defective run to fail at the specified business assertion.                                              |
-| Chromium, Firefox and WebKit browser matrix           | Scheduled or manual run                      | Reproduce in the affected browser; distinguish install/setup errors from application behavior.                                                     |
+| Desktop and emulated mobile browser compatibility     | Scheduled or manual run                      | Reproduce in the affected browser; distinguish install/setup errors from application behavior.                                                     |
 | Read-only staging smoke                               | Explicit local opt-in, approved HTTPS target | Confirm the allowlist and authorization; never substitute a production origin.                                                                     |
 
 Use the run URL, commit SHA and job/attempt when reporting incidents. A failed dependency or
@@ -31,9 +31,11 @@ confirmed transient runner failure; preserve the original run and record why it 
 If a shard was cancelled or failed before producing a report, record coverage as unknown and
 rerun the complete workflow rather than treating absent results as zero failures.
 
-Hosted runs retain only allowlisted, metadata-only artifacts for seven days. They intentionally
-disable traces and screenshots; reproduce with synthetic loopback data and
-`QE_LOCAL_DIAGNOSTICS=1 npm test -- --project=ui --workers=1` to obtain a private trace.
+Hosted runs retain only allowlisted, metadata-only artifacts for seven days. All framework
+projects disable raw traces, screenshots and video because credentials and session state can
+appear even in local recordings. For interactive troubleshooting, reproduce with synthetic
+loopback data and use Playwright Inspector locally (for example, `npm run test:ui -- --debug`).
+Do not copy credential-bearing values from Inspector into a report.
 Never upload a raw Playwright JSON, HTML report, browser trace, cookie, authorization header,
 or database contents. Review even sanitized evidence before adding it to version control.
 

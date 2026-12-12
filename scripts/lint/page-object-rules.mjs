@@ -358,6 +358,7 @@ const centralizedSelector = {
       extraction: 'Call typed Playwright selector methods directly; do not extract or bind them.',
       options:
         'Use explicit locator options without spreads, computed keys, or indirect selector values.',
+      exact: 'Use exact: true for semantic string matching; do not rely on substring matches.',
       module:
         'Selector modules must contain only exported const bags of literal, nonempty strings.',
     },
@@ -368,13 +369,17 @@ const centralizedSelector = {
       if (!node || node.type === 'SpreadElement' || typed.selectorValue(node) === undefined)
         context.report({ node: node ?? fallback, messageId: 'source' });
     }
-    function options(node, keys) {
-      if (!node) return;
+    function options(node, keys, requireExact = false, fallback = node) {
+      if (!node) {
+        if (requireExact) context.report({ node: fallback, messageId: 'exact' });
+        return;
+      }
       if (node.type !== 'ObjectExpression') {
         context.report({ node, messageId: 'options' });
         return;
       }
       const seen = new Set();
+      let exact = false;
       for (const property of node.properties) {
         if (
           property.type !== 'Property' ||
@@ -392,10 +397,22 @@ const centralizedSelector = {
         }
         seen.add(key);
         if (keys.has(key)) requireConstant(property.value, property);
+        if (key === 'exact')
+          exact = property.value.type === 'Literal' && property.value.value === true;
       }
+      if ((requireExact || (keys === accessibleName && seen.has('name'))) && !exact)
+        context.report({ node, messageId: 'exact' });
     }
     const textFilters = new Set(['hasText', 'hasNotText']);
     const accessibleName = new Set(['name']);
+    const noSelectorOptions = new Set();
+    const exactTextMethods = new Set([
+      'getByAltText',
+      'getByLabel',
+      'getByPlaceholder',
+      'getByText',
+      'getByTitle',
+    ]);
     function checkDestructuredMethods(pattern, receiver) {
       if (pattern.type !== 'ObjectPattern' || !receiver) return;
       for (const property of pattern.properties) {
@@ -440,6 +457,7 @@ const centralizedSelector = {
         if (method.name === 'getByRole') options(second, accessibleName);
         else if (method.name === 'locator') options(second, textFilters);
         else if (method.name === 'filter') options(first, textFilters);
+        else if (exactTextMethods.has(method.name)) options(second, noSelectorOptions, true, node);
       },
     };
   },

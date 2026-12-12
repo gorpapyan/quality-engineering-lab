@@ -1,6 +1,7 @@
 // The buyer domain owns these stable accessible names, labels and explicit test IDs.
 export const BUYER_LABELS = {
   BUYER_TOKEN: 'Buyer token',
+  ORDER_DETAILS: 'Order details',
 } as const;
 
 export const BUYER_BUTTONS = {

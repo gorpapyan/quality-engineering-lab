@@ -19,7 +19,7 @@ test('page lint accepts imported semantic selectors, locator composition and pur
     class GoodPage {
       readonly action: Locator;
       constructor(readonly page: Page) {
-        this.action = page.getByRole(COMMON_ROLES.BUTTON, {name: LABELS.SIGN_IN})
+        this.action = page.getByRole(COMMON_ROLES.BUTTON, {name: LABELS.SIGN_IN, exact: true})
           .describe('Checkout action');
       }
       get ready(): Locator {
@@ -28,7 +28,7 @@ test('page lint accepts imported semantic selectors, locator composition and pur
       get nested(): Locator {
         return this.page.locator(this.action, {hasText: LABELS.PRODUCT_ID})
           .filter({hasNotText: LABELS.SIGN_IN})
-          .getByText(LABELS.PRODUCT_ID).describe('Current order total');
+          .getByText(LABELS.PRODUCT_ID, {exact: true}).describe('Current order total');
       }
     }
     function unrelated(x: { getByRole(role: string): string }): string {
@@ -168,4 +168,27 @@ test('selector method extraction is rejected while typed computed calls are stil
   const errors = await pageRules(source);
   expect(errors.filter((message) => message.messageId === 'extraction')).toHaveLength(3);
   expect(errors.filter((message) => message.messageId === 'source')).toHaveLength(1);
+  expect(errors.filter((message) => message.messageId === 'exact')).toHaveLength(1);
+});
+
+test('named and text locators require literal exact matching while test IDs and unnamed roles do not', async () => {
+  const source = `
+    import type { Page } from '@playwright/test';
+    import { COMMON_ROLES, COMMON_LABELS } from '../../ui/common.selectors.js';
+    function probe(page: Page, exact: boolean) {
+      page.getByRole(COMMON_ROLES.BUTTON, { name: COMMON_LABELS.SIGN_IN }).describe('Named button');
+      page.getByLabel(COMMON_LABELS.PRODUCT_ID, { exact: false }).describe('Product input');
+      page.getByText(COMMON_LABELS.PRODUCT_ID, { exact }).describe('Product heading');
+      page.getByPlaceholder(COMMON_LABELS.PRODUCT_ID).describe('Product prompt');
+      page.getByRole(COMMON_ROLES.ALERT).describe('Any validation alert');
+      page.getByTestId(COMMON_LABELS.PRODUCT_ID).describe('Explicit identifier');
+    }
+  `;
+  expect(await pageRules(source)).toEqual(
+    Array.from({ length: 4 }, () => ({
+      ruleId: 'qe-page/centralized-selector',
+      messageId: 'exact',
+      severity: 2,
+    })),
+  );
 });

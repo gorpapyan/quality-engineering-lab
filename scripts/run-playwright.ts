@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readPlaywrightEnvironment } from './playwright-environment.ts';
 import { startLab } from '../infra/lab.ts';
 
 const args = process.argv.slice(2);
+readPlaywrightEnvironment(process.env);
+if (
+  args.some((arg) => arg === '--trace' || (arg.startsWith('--trace=') && arg !== '--trace=off'))
+) {
+  throw new Error('Raw traces are disabled; use sanitized reporting instead');
+}
 const external = process.env.QE_EXTERNAL === '1';
 const selected = args.filter((arg) => arg.startsWith('--project='));
 const staging = selected.includes('--project=staging');

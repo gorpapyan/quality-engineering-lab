@@ -11,6 +11,7 @@ on:
       - 'scripts/run-offline-study.ts'
       - 'scripts/calibration.ts'
       - 'scripts/run-playwright.ts'
+      - 'scripts/playwright-environment.ts'
       - 'playwright.config.ts'
       - 'apps/**'
       - 'infra/**'

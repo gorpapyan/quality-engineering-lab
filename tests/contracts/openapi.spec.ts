@@ -47,90 +47,73 @@ function validator(path: string, method: string, status: number): ReturnType<Ajv
 }
 
 test('CONTRACT-1 product response matches independently reviewed OpenAPI', async ({
-  request,
+  rawContractRequest,
   tenant,
 }) => {
-  const headers = { Authorization: `Bearer ${tenant.merchantToken}` };
-  const response = await request.get(`/products/${tenant.productId}`, { headers });
-  try {
-    expect(response.status()).toBe(200);
-    const body: unknown = await response.json();
-    const validate = validator('/products/{id}', 'get', 200);
-    expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
-    expect(
-      validate({ id: tenant.productId, tenantId: tenant.tenantId, priceInCents: '2500' }),
-    ).toBe(false);
-  } finally {
-    await response.dispose();
-  }
+  const response = await rawContractRequest(tenant.merchantToken, {
+    kind: 'readProduct',
+    productId: tenant.productId,
+  });
+  expect(response.status).toBe(200);
+  const validate = validator('/products/{id}', 'get', 200);
+  expect(validate(response.body), JSON.stringify(validate.errors)).toBe(true);
+  expect(validate({ id: tenant.productId, tenantId: tenant.tenantId, priceInCents: '2500' })).toBe(
+    false,
+  );
 });
 
 test('CONTRACT-2 invalid update response matches reviewed error contract', async ({
-  request,
+  rawContractRequest,
   tenant,
 }) => {
-  const response = await request.patch(`/products/${tenant.productId}`, {
-    headers: { Authorization: `Bearer ${tenant.merchantToken}` },
-    data: { priceInCents: 0 },
+  const response = await rawContractRequest(tenant.merchantToken, {
+    kind: 'updatePrice',
+    productId: tenant.productId,
+    priceInCents: 0,
   });
-  try {
-    expect(response.status()).toBe(400);
-    const body: unknown = await response.json();
-    const validate = validator('/products/{id}', 'patch', 400);
-    expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
-  } finally {
-    await response.dispose();
-  }
+  expect(response.status).toBe(400);
+  const validate = validator('/products/{id}', 'patch', 400);
+  expect(validate(response.body), JSON.stringify(validate.errors)).toBe(true);
 });
 
-test('CONTRACT-3 actual order response matches reviewed OpenAPI', async ({ request, tenant }) => {
-  const response = await request.post('/orders', {
-    headers: { Authorization: `Bearer ${tenant.buyerToken}`, 'Idempotency-Key': randomUUID() },
-    data: { productId: tenant.productId },
+test('CONTRACT-3 actual order response matches reviewed OpenAPI', async ({
+  rawContractRequest,
+  tenant,
+}) => {
+  const response = await rawContractRequest(tenant.buyerToken, {
+    kind: 'placeOrder',
+    idempotencyKey: randomUUID(),
+    productId: tenant.productId,
   });
-  try {
-    expect(response.status()).toBe(201);
-    const body: unknown = await response.json();
-    const validate = validator('/orders', 'post', 201);
-    expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
-  } finally {
-    await response.dispose();
-  }
+  expect(response.status).toBe(201);
+  const validate = validator('/orders', 'post', 201);
+  expect(validate(response.body), JSON.stringify(validate.errors)).toBe(true);
 });
 
 test('PAY-5 synthetic delivery unavailability matches the independently reviewed error contract', async ({
   buyerClient,
   controlClient,
-  request,
+  rawContractRequest,
   product,
   frameworkConfig,
   tenant,
 }) => {
   const order = await buyerClient.createOrder(product.id, randomUUID());
   await controlClient.configurePaymentOutage(product.tenantId, order.id, 1);
-  const event = { eventId: randomUUID(), orderId: order.id, status: 'paid' };
-  const unauthorized = await request.post('/__test/provider-deliveries', {
-    headers: { Authorization: `Bearer ${tenant.buyerToken}` },
-    data: event,
-  });
-  try {
-    expect(unauthorized.status()).toBe(401);
-  } finally {
-    await unauthorized.dispose();
-  }
-  const response = await request.post('/__test/provider-deliveries', {
-    headers: {
-      Authorization: `Bearer ${requireLocalCapability(frameworkConfig, 'providerToken')}`,
-    },
-    data: event,
-  });
-  try {
-    expect(response.status()).toBe(503);
-    const body: unknown = await response.json();
-    const validate = validator('/__test/provider-deliveries', 'post', 503);
-    expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
-    expect(validate({ message: 503 })).toBe(false);
-  } finally {
-    await response.dispose();
-  }
+  const event = {
+    kind: 'deliverPayment',
+    eventId: randomUUID(),
+    orderId: order.id,
+    status: 'paid',
+  } as const;
+  const unauthorized = await rawContractRequest(tenant.buyerToken, event, false);
+  expect(unauthorized.status).toBe(401);
+  const response = await rawContractRequest(
+    requireLocalCapability(frameworkConfig, 'providerToken'),
+    event,
+  );
+  expect(response.status).toBe(503);
+  const validate = validator('/__test/provider-deliveries', 'post', 503);
+  expect(validate(response.body), JSON.stringify(validate.errors)).toBe(true);
+  expect(validate({ message: 503 })).toBe(false);
 });

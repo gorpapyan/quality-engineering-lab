@@ -42,6 +42,14 @@ are deterministic, with explicit approval gates. The independent risk register m
 business tests to owned risks and selected controlled defects, then reconciles separately observed
 execution evidence. It does not infer passing coverage from a title.
 
+Independent raw API oracles use an owned, bounded local request context; their reviewed
+contract assertions do not import expected results from domain clients. Business-level
+steps and automatic attempt metadata supply a safe diagnostic surface. Raw signed-in
+browser artifacts are not published. A scoped browser route test may simulate failed
+delivery or a lost acknowledgment, but observes persisted state through the real lab's
+API and read-only SQL verifier. Device and engine projects repeat selected behavior;
+their compatibility evidence is separate from the base risk inventory.
+
 The synthetic provider-delivery route is gated by the lab control configuration and provider
 authentication. Its fault schedule is per order, with a cascading database foreign key.
 The payment delivery workflow explicitly retries only a 503, never a generic transport error

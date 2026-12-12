@@ -1,9 +1,7 @@
 import type { Locator } from '@playwright/test';
 
-import { CATALOG_BUTTONS, CATALOG_LABELS } from '../../src/domains/catalog/catalog.selectors.js';
-import { BUYER_BUTTONS } from '../../src/domains/orders/buyer.selectors.js';
+import { CatalogPage } from '../../src/domains/catalog/catalog.page.js';
 import { expect, test } from '../../src/fixtures/test.fixture.js';
-import { COMMON_LABELS, COMMON_ROLES } from '../../src/ui/common.selectors.js';
 
 // Signed-in DOMs can contain browser session data; never retain a raw trace for this test file.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -13,29 +11,17 @@ async function assertUnique(locator: Locator, timeout = 5_000): Promise<void> {
 }
 
 test('UI-CONTRACT-1 merchant and buyer critical locators match exactly one live element', async ({
-  merchantBrowserPage,
-  buyerBrowserPage,
   catalogPage,
   buyerPage,
   product,
 }) => {
-  await assertUnique(merchantBrowserPage.getByLabel(CATALOG_LABELS.PRICE_IN_CENTS));
-  await assertUnique(
-    merchantBrowserPage.getByRole(COMMON_ROLES.BUTTON, {
-      name: CATALOG_BUTTONS.SAVE_PRICE,
-      exact: true,
-    }),
-  );
+  await assertUnique(catalogPage.priceInput);
+  await assertUnique(catalogPage.savePriceButton);
   await assertUnique(catalogPage.price);
   await expect(catalogPage.price).toHaveText('$15.00');
 
-  await assertUnique(buyerBrowserPage.getByLabel(COMMON_LABELS.PRODUCT_ID));
-  await assertUnique(
-    buyerBrowserPage.getByRole(COMMON_ROLES.BUTTON, {
-      name: BUYER_BUTTONS.PLACE_ORDER,
-      exact: true,
-    }),
-  );
+  await assertUnique(buyerPage.productInput);
+  await assertUnique(buyerPage.placeOrderButton);
   await buyerPage.placeOrder(product.id);
   await assertUnique(buyerPage.orderId);
   await assertUnique(buyerPage.total);
@@ -49,14 +35,12 @@ test('UI-CONTRACT-1 independent markup detects missing and duplicate critical ma
 }) => {
   // Do not interpolate selector constants into these controls: the accessible name is an
   // independent fixture expectation and must stay unchanged if the locator regresses.
-  const save = page.getByRole(COMMON_ROLES.BUTTON, {
-    name: CATALOG_BUTTONS.SAVE_PRICE,
-    exact: true,
-  });
-  await page.setContent('<button>Save price</button><button>Dismiss</button>');
+  const save = new CatalogPage(page).savePriceButton;
+  await page.setContent('<button>Save price</button><button>Save price later</button>');
   await assertUnique(save);
+  await expect(save).toHaveAccessibleName('Save price');
 
-  await page.setContent('<button>Dismiss</button>');
+  await page.setContent('<button>Save price later</button>');
   await expect(save).toHaveCount(0);
   await expect(assertUnique(save, 500)).rejects.toThrow(
     /toHaveCount[\s\S]*Expected:[\s\S]*1[\s\S]*Received:[\s\S]*0/u,
