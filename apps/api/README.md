@@ -7,14 +7,22 @@ The merchant page offers a deliberately narrow catalog flow. The buyer checkout 
 Fixture routes are absent when the explicitly supplied control token is not present. The runner must target only an owned, disposable database with locally generated credentials. Do not enable fixture endpoints or synthetic defect modes in a deployed application.
 
 `POST /__test/tenants` seeds one synthetic tenant with role credentials and a product.
-`DELETE /__test/tenants/:tenantId` removes that tenant and its dependent records. Both require the
-local control capability. There is no global reset route: the runner starts an empty disposable
+`DELETE /__test/tenants/:tenantId` removes that tenant and its dependent records. `PATCH /__test/tenants/:tenantId/orders/:orderId/payment-outage` schedules one to three
+failed delivery attempts for that pending order. All require the local control capability. There is no global reset route: the runner starts an empty disposable
 database, fixtures clean only their owned tenants, and an independent audit verifies zero rows remain.
 
 The provider simulator delivers callbacks explicitly. Scenarios can leave an order pending and
 delay delivery until after the pending assertion, replay the same event, or deliver a failed
 status. This controls ordering without a wall-clock sleep. The health endpoint independently checks
 database readiness.
+
+The separate lab-only `POST /__test/provider-deliveries` route requires the provider token,
+returns a real temporary 503 before payment mutation while the order-scoped counter is positive,
+and otherwise uses the same transaction as the normal callback. Counters are persisted and
+removed by cascading owned-tenant cleanup. The ordinary webhook is not modified by the simulator
+fault schedule. The sender policy retries only explicit 503s with at most three attempts and
+a stable event identity; unknown network outcomes and permanent errors are not retried. The
+test scheduler observes the exact schedule without waiting for wall-clock time.
 
 ## Synthetic regression modes
 
@@ -25,5 +33,6 @@ The harness can select one variant at startup and must explicitly enable a dispo
 - `duplicate-payment-effect` increments the synthetic payment-effect counter on an identical replay.
 - `order-replay-creates-duplicate` creates a new order when the same idempotency key is replayed.
 - `pending-after-failed-payment` incorrectly leaves an order pending after a failed payment event.
+- `provider-recovery-drops-event` acknowledges recovered synthetic delivery without persisting its effect.
 
 `contracts/openapi.json` describes the correct behavior only. Test scenarios should assert expected business outcomes independently of that schema.

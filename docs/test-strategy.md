@@ -8,8 +8,7 @@ registered risk ID and a space. A risk can have multiple file/project owners and
 tests per owner. Registered owner minimums must be met on discovery.
 
 A **discovered** risk has every registered owner present in the selected Playwright inventory. This
-does not mean tests ran or establish quality of coverage. Planned risks (such as provider-outage
-recovery) have a stated gap, remain uncovered, and count in the registered denominator. A discovery
+does not mean tests ran or establish quality of coverage. Any planned risks have a stated gap, remain uncovered, and count in the registered denominator. A discovery
 failure, unregistered risk ID, wrong owner, duplicated test, or missing required owner fails the gate.
 Run `npm run risk:check` for a portable discovery-only report; the quality, merged-summary and
 defect jobs validate their applicable evidence independently.
@@ -38,6 +37,15 @@ API checks and contract checks are fast; browser checks cover business behaviors
 unnecessarily. Full browser journey tests use a real backend. Nonfunctional coverage is scoped to
 compatibility, accessible semantics and lightweight controlled performance smoke; this is not a
 full security assessment or load benchmark.
+
+PAY-5 covers a scoped synthetic provider-delivery boundary: configure a bounded number of
+HTTP 503s for a pending, tenant-owned order; use an explicit sender policy with at most three
+attempts and an immutable event ID. The integration tests inject a logical scheduler rather
+than sleeping, observe pending API/SQL state with zero effects after each failure, observe
+recovery and replay, and verify one final effect independently. Exhaustion leaves the order
+pending, and another order remains unaffected. The public webhook accepts the same event
+transactionally; its contract is unchanged. This is not a production provider, durable
+redelivery service, process-restart guarantee, or wall-clock backoff benchmark.
 
 Defect variants exist only in the disposable SUT and independently change selected behavior.
 Known-good tests must pass; variant tests must fail on the intended assertion, not startup.

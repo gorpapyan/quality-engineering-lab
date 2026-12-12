@@ -222,9 +222,20 @@
     {
       "id": "PAY-5",
       "statement": "Payment callback retry after a provider outage recovers without a duplicate effect",
-      "oracle": "Controlled outage and recovery with independent final order state and effect count",
-      "status": "planned",
-      "reason": "Retry scheduling and provider outage recovery are outside the current synthetic workflow"
+      "oracle": "Actual scoped HTTP 503s, bounded delivery retry, pending state before recovery, paid state and exactly one effect after replay; exhausted retry budget leaves pending state unchanged",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 3
+        },
+        {
+          "project": "contracts",
+          "file": "contracts/openapi.spec.ts",
+          "minTests": 1
+        }
+      ]
     }
   ],
   "defects": [
@@ -262,6 +273,13 @@
       "file": "api/orders.spec.ts",
       "grep": "PAY-2 failed payment callback",
       "marker": "PAY-2 persisted failed status"
+    },
+    {
+      "defect": "provider-recovery-drops-event",
+      "riskId": "PAY-5",
+      "file": "api/orders.spec.ts",
+      "grep": "PAY-5 provider outage recovery",
+      "marker": "PAY-5 recovered payment persisted"
     }
   ]
 }

@@ -17,7 +17,12 @@ through [the scoped SQL adapter](../src/adapters/marketplace-db.ts).
 The important assertion is not merely that the response says "paid." A repeated callback could
 still cause a duplicate financial effect. The controlled defective application actually increments
 the count on replay. The [defect evidence](evidence/readiness-defects.json) records failure at the
-expected business assertion, rather than a startup failure or unrelated exception.
+expected business assertion, rather than a startup failure or unrelated exception. The
+PAY-5 recovery scenario extends this pattern: two real synthetic 503 responses leave the
+order pending with no effects, the third attempt uses the same event identity, a replay
+does not reapply the effect, and exhaustion leaves the order pending. A controlled dropped
+recovery event tests that accepting a request is insufficient proof of persistence.
+This is a bounded synthetic sender, not a production payment-provider integration.
 
 ### 2. A green build is not proof of complete execution
 

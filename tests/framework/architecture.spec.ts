@@ -130,3 +130,11 @@ test('domain clients use the transport surface rather than the context construct
   expect(violations([{ from, to: 'src/core/transport.ts' }])).toEqual([]);
   expect(violations([{ from, to: 'src/domains/catalog/catalog.endpoints.ts' }])).toEqual([]);
 });
+
+test('only framework tests can import workflow implementations directly', () => {
+  const to = 'src/workflows/payment-delivery.workflow.ts';
+  expect(violations([{ from: 'tests/framework/payment-delivery.spec.ts', to }])).toEqual([]);
+  expect(violations([{ from: 'tests/api/orders.spec.ts', to }])).toContain(
+    `Adapter or workflow dependency must be injected via fixtures: tests/api/orders.spec.ts -> ${to}`,
+  );
+});

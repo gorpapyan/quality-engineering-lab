@@ -14,6 +14,7 @@ import { ProviderClient } from '../domains/payments/provider.client.js';
 import { ControlClient } from '../domains/tenants/control.client.js';
 import type { Tenant } from '../domains/tenants/tenant.schema.js';
 import { CheckoutWorkflow } from '../workflows/checkout.workflow.js';
+import { PaymentDeliveryWorkflow } from '../workflows/payment-delivery.workflow.js';
 import { withRoleBrowserPage } from './role-browser.js';
 import { identifyTest, type TestIdentity } from './test-identity.js';
 
@@ -32,6 +33,7 @@ type Fixtures = {
   merchantBrowserPage: Page;
   catalogPage: CatalogPage;
   checkoutWorkflow: CheckoutWorkflow;
+  paymentDelivery: PaymentDeliveryWorkflow;
   databaseVerifier: MarketplaceDbVerifier;
 };
 
@@ -102,6 +104,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   checkoutWorkflow: async ({ buyerClient, providerClient }, use) => {
     await use(new CheckoutWorkflow(buyerClient, providerClient));
   },
+  paymentDelivery: async ({ providerClient }, use) => {
+    await use(new PaymentDeliveryWorkflow(providerClient));
+  },
+
   databaseVerifier: async ({ frameworkConfig }, use) => {
     if (!frameworkConfig.local) throw new Error('Database verification requires local lab');
     const url = process.env.QE_VERIFY_DB_URL;

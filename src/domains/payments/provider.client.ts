@@ -17,6 +17,11 @@ export class ProviderClient {
     return this.#transport.status(this.#deliver(event));
   }
 
+  /** One explicit synthetic delivery attempt, with fault injection restricted to the lab. */
+  simulateDeliveryStatus(event: PaymentEvent): Promise<number> {
+    return this.#transport.status(paymentEndpoints.simulateDelivery.request({}, { data: event }));
+  }
+
   #deliver(event: PaymentEvent) {
     return paymentEndpoints.deliver.request({}, { data: event });
   }

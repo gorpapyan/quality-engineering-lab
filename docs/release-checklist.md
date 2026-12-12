@@ -30,3 +30,17 @@ evidence package being considered, not the current default branch unless they ma
 
 Do not release if a scope, security, or provenance check is unresolved. Capture the blocker and the
 evidence needed to resolve it.
+
+## Main branch policy (proposed)
+
+Before enabling protection, confirm the exact GitHub Actions status check names on a green
+PR. The always-run quality workflow should require `quality-gates`, `integration (1)`,
+`integration (2)`, `merged-summary` and `defect-detection`. Require pull requests and an
+up-to-date branch; prohibit force pushes and deletion. Keep bypass permissions narrow and
+do not add an independent approval count that would make a solo-maintained repository
+impossible to update. Automated review is valuable but not a substitute for owner review.
+
+The official browser workflow is intentionally scheduled/manual, and the offline agent
+workflow has path filters. Do not select conditional checks as unconditional required
+statuses without making those workflows run on every relevant PR first. Verify actual
+settings after owner approval; this document does not itself protect main.

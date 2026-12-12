@@ -16,6 +16,7 @@ const defectVariant = z.enum([
   'duplicate-payment-effect',
   'order-replay-creates-duplicate',
   'pending-after-failed-payment',
+  'provider-recovery-drops-event',
 ]);
 type Defect = z.infer<typeof defectVariant>;
 
@@ -71,6 +72,8 @@ const eventBody = z
   })
   .strict();
 const requestKey = z.string().min(1).max(128);
+const outageParams = z.object({ tenantId: uuid, orderId: uuid });
+const outageBody = z.object({ failedDeliveries: z.number().int().min(1).max(3) }).strict();
 
 function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -185,20 +188,22 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   }
 
   try {
-    const migration = await readFile(
-      new URL('./migrations/001_marketplace.sql', import.meta.url),
-      'utf8',
-    );
     await transaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock($1)', [724_019_001]);
       await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (id text PRIMARY KEY)');
-      const { rows } = await client.query<{ id: string }>(
-        'SELECT id FROM schema_migrations WHERE id = $1',
-        ['001_marketplace'],
-      );
-      if (!rows.length) {
-        await client.query(migration);
-        await client.query('INSERT INTO schema_migrations (id) VALUES ($1)', ['001_marketplace']);
+      for (const id of ['001_marketplace', '002_payment_delivery_faults']) {
+        const { rows } = await client.query<{ id: string }>(
+          'SELECT id FROM schema_migrations WHERE id = $1',
+          [id],
+        );
+        if (!rows.length) {
+          const migration = await readFile(
+            new URL(`./migrations/${id}.sql`, import.meta.url),
+            'utf8',
+          );
+          await client.query(migration);
+          await client.query('INSERT INTO schema_migrations (id) VALUES ($1)', [id]);
+        }
       }
     });
   } catch (error) {
@@ -255,6 +260,31 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       });
       return reply.code(201).send({ tenantId, merchantToken, buyerToken, productId, priceInCents });
     });
+
+    // Test-only delivery-boundary fault, scoped by tenant and order. Never changes a payment.
+    app.patch(
+      '/__test/tenants/:tenantId/orders/:orderId/payment-outage',
+      async (request, reply) => {
+        if (!hasToken(request, controlToken)) return failure(reply, 401, 'Unauthorized');
+        const params = outageParams.safeParse(request.params);
+        const body = outageBody.safeParse(request.body);
+        if (!params.success || !body.success) return failure(reply, 400, 'Invalid outage request');
+        const { tenantId, orderId } = params.data;
+        const configured = await transaction(async (client) => {
+          const { rows } = await client.query<OrderRow>(
+            "SELECT * FROM orders WHERE id = $1 AND tenant_id = $2 AND status = 'pending' FOR UPDATE",
+            [orderId, tenantId],
+          );
+          if (!rows.length) return false;
+          await client.query(
+            'INSERT INTO payment_delivery_faults (order_id, remaining_failures) VALUES ($1, $2) ON CONFLICT (order_id) DO UPDATE SET remaining_failures = EXCLUDED.remaining_failures',
+            [orderId, body.data.failedDeliveries],
+          );
+          return true;
+        });
+        return configured ? reply.code(204).send() : failure(reply, 404, 'Pending order not found');
+      },
+    );
 
     app.delete('/__test/tenants/:tenantId', async (request, reply) => {
       if (!hasToken(request, controlToken)) return failure(reply, 401, 'Unauthorized');
@@ -341,7 +371,11 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     return order ? orderDocument(order) : forbidden(reply);
   });
 
-  app.post('/webhooks/payments', async (request, reply) => {
+  async function receivePayment(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    simulateDeliveryOutage: boolean,
+  ): Promise<FastifyReply | { accepted: boolean }> {
     if (!hasToken(request, providerToken)) return failure(reply, 401, 'Unauthorized');
     const parsed = eventBody.safeParse(request.body);
     if (!parsed.success) return failure(reply, 400, 'Invalid payment event');
@@ -353,6 +387,22 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       );
       const order = rows[0];
       if (!order) return 'missing';
+      if (simulateDeliveryOutage) {
+        const fault = await client.query<{ remaining_failures: number }>(
+          'SELECT remaining_failures FROM payment_delivery_faults WHERE order_id = $1',
+          [orderId],
+        );
+        const remaining = fault.rows[0]?.remaining_failures;
+        if (remaining !== undefined && remaining > 0) {
+          await client.query(
+            'UPDATE payment_delivery_faults SET remaining_failures = remaining_failures - 1 WHERE order_id = $1',
+            [orderId],
+          );
+          return 'unavailable';
+        }
+        // Controlled regression: a recovered delivery is acknowledged but lost.
+        if (remaining === 0 && defect === 'provider-recovery-drops-event') return 'accepted';
+      }
       if (order.status !== 'pending' && order.status !== status) return 'conflict';
       const inserted = await client.query(
         `INSERT INTO payment_events (event_id, order_id, status) VALUES ($1, $2, $3)
@@ -380,10 +430,19 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       }
       return 'accepted';
     });
+    if (outcome === 'unavailable')
+      return failure(reply, 503, 'Payment delivery temporarily unavailable');
     if (outcome === 'missing') return failure(reply, 404, 'Order not found');
     if (outcome === 'conflict') return failure(reply, 409, 'Conflicting payment event');
     return { accepted: true };
-  });
+  }
+
+  app.post('/webhooks/payments', (request, reply) => receivePayment(request, reply, false));
+  if (controlToken) {
+    app.post('/__test/provider-deliveries', (request, reply) =>
+      receivePayment(request, reply, true),
+    );
+  }
 
   function mountBrowserPage(route: '/merchant' | '/buyer', html: string, script: string): void {
     app.get(route, async (_request, reply) =>
