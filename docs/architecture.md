@@ -42,6 +42,13 @@ are deterministic, with explicit approval gates. The independent risk register m
 business tests to owned risks and selected controlled defects, then reconciles separately observed
 execution evidence. It does not infer passing coverage from a title.
 
+The synthetic provider-delivery route is gated by the lab control configuration and provider
+authentication. Its fault schedule is per order, with a cascading database foreign key.
+The payment delivery workflow explicitly retries only a 503, never a generic transport error
+or mutation. It uses a finite 100/200 ms schedule and reuses one immutable event. Tests inject
+a logical scheduler and independently observe business state; the normal callback contract and
+transactional application remain independent of test orchestration.
+
 ## Execution boundary
 
 Local mode starts real PostgreSQL from a dedicated temporary directory and binds the API to loopback.

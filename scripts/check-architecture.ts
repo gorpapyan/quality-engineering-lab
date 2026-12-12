@@ -36,6 +36,7 @@ const allowed: Readonly<Record<string, readonly string[]>> = {
     'src/data',
     'src/fixtures',
     'src/adapters',
+    'src/workflows',
     'agents',
     'evals',
     'tests',
@@ -53,11 +54,13 @@ export function violations(edges: readonly Edge[]): string[] {
       b = area(to);
     if (
       a === 'tests' &&
-      b === 'src/adapters' &&
+      (b === 'src/adapters' || b === 'src/workflows') &&
       !from.startsWith('tests/framework/') &&
-      !from.startsWith('tests/staging/')
+      !(b === 'src/adapters' && from.startsWith('tests/staging/'))
     )
-      problems.push(`Adapter dependency must be injected via fixtures: ${from} -> ${to}`);
+      problems.push(
+        `Adapter or workflow dependency must be injected via fixtures: ${from} -> ${to}`,
+      );
     if (!(allowed[a] ?? []).includes(b)) problems.push(`Forbidden dependency: ${from} -> ${to}`);
     if (a === 'src/domains' && b === 'src/domains' && from.split('/')[2] !== to.split('/')[2]) {
       problems.push(`Cross-domain dependency: ${from} -> ${to}`);

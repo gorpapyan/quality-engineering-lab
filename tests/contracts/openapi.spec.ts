@@ -5,6 +5,7 @@ import { Ajv } from 'ajv';
 import type { AnySchema } from 'ajv';
 import { z } from 'zod';
 
+import { requireLocalCapability } from '../../src/core/config.js';
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
 const document = z
@@ -92,6 +93,43 @@ test('CONTRACT-3 actual order response matches reviewed OpenAPI', async ({ reque
     const body: unknown = await response.json();
     const validate = validator('/orders', 'post', 201);
     expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
+  } finally {
+    await response.dispose();
+  }
+});
+
+test('PAY-5 synthetic delivery unavailability matches the independently reviewed error contract', async ({
+  buyerClient,
+  controlClient,
+  request,
+  product,
+  frameworkConfig,
+  tenant,
+}) => {
+  const order = await buyerClient.createOrder(product.id, randomUUID());
+  await controlClient.configurePaymentOutage(product.tenantId, order.id, 1);
+  const event = { eventId: randomUUID(), orderId: order.id, status: 'paid' };
+  const unauthorized = await request.post('/__test/provider-deliveries', {
+    headers: { Authorization: `Bearer ${tenant.buyerToken}` },
+    data: event,
+  });
+  try {
+    expect(unauthorized.status()).toBe(401);
+  } finally {
+    await unauthorized.dispose();
+  }
+  const response = await request.post('/__test/provider-deliveries', {
+    headers: {
+      Authorization: `Bearer ${requireLocalCapability(frameworkConfig, 'providerToken')}`,
+    },
+    data: event,
+  });
+  try {
+    expect(response.status()).toBe(503);
+    const body: unknown = await response.json();
+    const validate = validator('/__test/provider-deliveries', 'post', 503);
+    expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate({ message: 503 })).toBe(false);
   } finally {
     await response.dispose();
   }

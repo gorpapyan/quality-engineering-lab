@@ -14,6 +14,18 @@ export class ControlClient {
     return this.#transport.json(tenantEndpoints.create.request({}), [201], tenantSchema);
   }
 
+  /** Configure a bounded outage for a pending order owned by this disposable tenant. */
+  configurePaymentOutage(
+    tenantId: string,
+    orderId: string,
+    failedDeliveries: number,
+  ): Promise<void> {
+    return this.#transport.expectStatus(
+      tenantEndpoints.paymentOutage.request({ tenantId, orderId }, { data: { failedDeliveries } }),
+      [204],
+    );
+  }
+
   deleteTenant(tenantId: string): Promise<void> {
     return this.#transport.expectStatus(tenantEndpoints.delete.request({ id: tenantId }), [204]);
   }

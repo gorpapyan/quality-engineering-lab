@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add bounded synthetic provider outage recovery, tenant/order-scoped fault injection, independent
+  API/SQL and OpenAPI verification, explicit exhausted delivery behavior, and a seeded
+  recovered-event loss control. Preserve the ordinary webhook contract and generic transport
+  no-retry policy.
+
 - Isolate merchant/buyer browser contexts, verify same-origin role state independently, and
   exercise critical live selector contracts with deliberate missing/duplicate controls.
 - Add domain-owned typed endpoint contracts, scoped fixture/transport/assertion boundaries,

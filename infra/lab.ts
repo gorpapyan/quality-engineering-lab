@@ -114,7 +114,7 @@ export async function startLab(env: NodeJS.ProcessEnv = process.env): Promise<La
       await client.connect();
       try {
         const result = await client.query<{ count: number }>(
-          'SELECT ((SELECT count(*) FROM tenants) + (SELECT count(*) FROM principals) + (SELECT count(*) FROM products) + (SELECT count(*) FROM orders) + (SELECT count(*) FROM payment_events))::int AS count',
+          'SELECT ((SELECT count(*) FROM tenants) + (SELECT count(*) FROM principals) + (SELECT count(*) FROM products) + (SELECT count(*) FROM orders) + (SELECT count(*) FROM payment_events) + (SELECT count(*) FROM payment_delivery_faults))::int AS count',
         );
         const count = result.rows[0]?.count;
         if (count === undefined) throw new Error('Cleanup audit did not return a count');

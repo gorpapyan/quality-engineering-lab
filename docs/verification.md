@@ -1,28 +1,38 @@
 # Verification evidence
 
-## Verified mainline snapshot (PRs #10–#12)
+## Verified mainline snapshot (PR #13)
 
-The last completed mainline selector-governance snapshot is commit
-`ff9333c50997dc5222131d49854eb7cbfd239a76`, merged December 11, 2026 UTC
-after exact-candidate hosted checks succeeded. This is not a new version tag.
+Main commit `c743c2f1a19d1c1b922c7574f6b3bebfa17071c2`, merged December 11, 2026 UTC,
+exactly matched the reviewed candidate tree. It is not a new version tag.
 
-| Evidence                                                                                                         | Observed result                                                                                                                             |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Main push quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48863552729)           | 87 framework, 52 agent and 16 integration checks (155 total); exact 16-test inventory, zero test-owned DB rows, no exemptions               |
-| [Official cross-browser workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862223908) | 12 Chromium, Firefox and WebKit checks passed; zero residual rows                                                                           |
-| [PR quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862085732)                  | 21 seeded lint violations, 2 positive controls and 4 compiler diagnostics; 5/5 selected business defects detected at the intended assertion |
-| [Offline study](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48862085874)                   | 48 isolated invocations, 36 known-good passes, 12 precise controlled fault detections, zero external model calls and spend                  |
+| Evidence                                                                                                         | Observed result                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Main push quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48867784602)           | 109 framework, 52 agent and 19 integration checks (180 total); both shards reconciled exactly, zero test-owned DB rows, no exemptions; 5/5 controlled defects |
+| [Official cross-browser workflow](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48867109591) | 18 Chromium, Firefox and WebKit checks passed; zero residual rows                                                                                             |
+| [PR quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48867000325)                  | 21 seeded lint violations, 2 positive controls and 4 compiler diagnostics; 16/17 registered risks discovered and independently reconciled                     |
+| [Offline study](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/48867000152)                   | 48 isolated invocations, 36 known-good passes, 12 precise controlled fault detections, zero external model calls or model spend                               |
 
-The verified candidate exactly matched merged main by GitHub commit comparison.
-PR #11 added executable lint, documentation and compiler controls; PR #12
-migrated all 17 existing locator constructions and enforced imported selector
-value provenance. The raw business oracles remain independent. The controlled
-faults and fixture-provider study demonstrate test sensitivity and evaluation
-mechanics, not general AI accuracy. Real two-person rubric calibration, live
-model evaluation and actual staging remain unperformed. The legacy v0.1.0 tag
-and its evidence pack are unchanged.
+The first main push attempt encountered upstream Docker registry token errors before shard 1
+could start. Retrying failed jobs on the unchanged commit passed; no test was skipped or
+gate weakened. Both integration shards had 19 first-attempt test passes in total.
+The controlled defects and fixture-provider study demonstrate test sensitivity and evaluation
+mechanics, not general AI accuracy. Actual human rubric calibration, live model evaluation and
+actual staging remain unperformed. The historical v0.1.0 tag and its evidence pack are unchanged.
 
-## Six-improvement local candidate
+## Provider recovery candidate (local verification)
+
+The recovery extension covers PAY-5 through three API scenarios and an independent
+OpenAPI response check. Local verification completed 114 framework and 52 agent checks,
+15 API/contract checks across two disposable integration shards, and all six selected
+controlled defects (including acknowledged-but-lost recovered delivery). Both shards
+reported zero remaining test-owned rows. The discovery gate found 17/17 registered risks
+and 23 integration tests; discovery is not complete observed execution. The remaining eight
+UI/journey checks could not start because the local Chromium executable was unavailable.
+The independently verified hosted matrix and exact integration reconciliation are required
+before claiming the new candidate is green. The PR #13 snapshot above remains the last
+fully verified mainline result. No live models or deployed providers were called.
+
+## Historical local pre-merge verification (PR #13)
 
 Local offline verification of the follow-up candidate on December 12, 2026 Armenia time
 completed with 109 framework, 52 agent and 19 integration checks (180 total). The two
@@ -41,7 +51,7 @@ strengthened typed endpoint, fixture, assertion, naming, import and module-resol
 rules; regression probes verified both accepted and rejected examples. The original 21
 lint-negative probes and four compiler diagnostics remain active. Repository
 secret-history screening passed. No live model call or staging deployment occurred.
-Hosted three-engine and offline execution evidence for this follow-up remains a separate gate.
+The separately verified hosted three-engine and offline execution evidence appears above.
 
 ## Historical local verification
 
