@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Quality Engineering Lab | Runtime and verification",
+    "subtitle": "v0.2.0: synthetic runtime and independent evidence",
+    "output": ".qe/archify/runtime-architecture.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/gorpapyan/quality-engineering-lab",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "0bc73eb4d7cb19ce42c609215a99432833666d3e"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "specs",
+      "type": "frontend",
+      "label": "Playwright specs",
+      "sublabel": "UI · API · contract · journey",
+      "explanation": "Business assertions and risk-owned test scenarios remain visible in specs.",
+      "sources": [
+        {
+          "path": "tests/api/orders.spec.ts",
+          "line": 33,
+          "end_line": 56,
+          "label": "Sequential replay and SQL assertion"
+        }
+      ]
+    },
+    {
+      "id": "fixtures",
+      "type": "backend",
+      "label": "Scoped fixtures",
+      "sublabel": "Own and dispose test data",
+      "explanation": "Fixtures compose separately authenticated clients, tenant data and browser pages.",
+      "sources": [
+        {
+          "path": "src/fixtures/test.fixture.ts",
+          "line": 47,
+          "end_line": 76,
+          "label": "Custom fixtures and raw oracle"
+        },
+        {
+          "path": "src/fixtures/test.fixture.ts",
+          "line": 105,
+          "end_line": 153,
+          "label": "Typed role clients and pages"
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Role browser pages",
+      "sublabel": "Merchant / buyer isolated",
+      "explanation": "Page objects model actions and semantic locators; separate role pages avoid shared sessions.",
+      "sources": [
+        {
+          "path": "src/domains/orders/buyer.page.ts",
+          "line": 6,
+          "end_line": 45,
+          "label": "Buyer page object"
+        },
+        {
+          "path": "src/fixtures/test.fixture.ts",
+          "line": 144,
+          "end_line": 153,
+          "label": "Separate role pages"
+        }
+      ]
+    },
+    {
+      "id": "transport",
+      "type": "backend",
+      "label": "Typed API transport",
+      "sublabel": "Bounded HTTP",
+      "explanation": "Domain clients use transport rather than arbitrary request construction; runtime response validation is not the business oracle.",
+      "sources": [
+        {
+          "path": "src/core/transport.ts",
+          "line": 69,
+          "end_line": 105,
+          "label": "Transport boundary"
+        }
+      ]
+    },
+    {
+      "id": "wire",
+      "type": "security",
+      "label": "Raw contract oracle",
+      "sublabel": "Independent bounded requests",
+      "explanation": "Finite operations with fresh owned context and no implicit redirects or retries; checked against separately reviewed OpenAPI.",
+      "sources": [
+        {
+          "path": "src/fixtures/raw-contract-request.ts",
+          "line": 88,
+          "end_line": 132,
+          "label": "Independent raw request context"
+        }
+      ]
+    },
+    {
+      "id": "sql",
+      "type": "security",
+      "label": "Read-only SQL oracle",
+      "sublabel": "Tenant and product scope",
+      "explanation": "Count persisted rows and payment effects separately from the response.",
+      "sources": [
+        {
+          "path": "src/adapters/marketplace-db.ts",
+          "line": 28,
+          "end_line": 61,
+          "label": "Independent persistence queries"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "order-replay.html",
+          "label": "Explore duplicate-order oracle",
+          "diagram_type": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "sut",
+      "type": "backend",
+      "label": "Fastify synthetic SUT",
+      "sublabel": "Marketplace UI and REST",
+      "explanation": "Real local application and deliberately defective variants. No production provider or traffic.",
+      "sources": [
+        {
+          "path": "apps/api/app.ts",
+          "line": 333,
+          "end_line": 368,
+          "label": "Idempotent create and fault seam"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Disposable real engine",
+      "explanation": "Own rows and inspect durable state; the lab tears down and independently audits cleanup.",
+      "sources": [
+        {
+          "path": "infra/lab.ts",
+          "line": 27,
+          "end_line": 53,
+          "label": "Lab lifecycle"
+        },
+        {
+          "path": "infra/lab.ts",
+          "line": 109,
+          "end_line": 124,
+          "label": "Cleanup audit"
+        }
+      ]
+    },
+    {
+      "id": "risk",
+      "type": "security",
+      "label": "Risk inventory",
+      "sublabel": "Reviewed ownership",
+      "explanation": "Independent registered test expectations reconciled against discovered and observed integration identities.",
+      "sources": [
+        {
+          "path": "scripts/risk-inventory.ts",
+          "line": 140,
+          "end_line": 175,
+          "label": "Discovery checks"
+        },
+        {
+          "path": "scripts/risk-inventory.ts",
+          "line": 243,
+          "end_line": 270,
+          "label": "Observed evidence"
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "GitHub Actions gates",
+      "sublabel": "First attempts and defect evidence",
+      "explanation": "Core verification and two shards; independent controlled faults and publication screening.",
+      "sources": [
+        {
+          "path": ".github/workflows/quality.yml",
+          "line": 15,
+          "end_line": 66,
+          "label": "Quality gates"
+        },
+        {
+          "path": ".github/workflows/quality.yml",
+          "line": 138,
+          "end_line": 210,
+          "label": "Summary and controlled faults"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Offline plan executor",
+      "sublabel": "Scripted proposals only",
+      "explanation": "A bounded plan executes in a disposable lab; fixture benchmarks are independent from normal testing and do not establish model efficacy.",
+      "sources": [
+        {
+          "path": "scripts/run-executable-plan.ts",
+          "line": 244,
+          "end_line": 285,
+          "label": "Bounded execution"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "spec-fixture",
+      "from": "specs",
+      "to": "fixtures",
+      "label": "inject"
+    },
+    {
+      "id": "fixture-browser",
+      "from": "fixtures",
+      "to": "browser",
+      "label": "role page"
+    },
+    {
+      "id": "fixture-transport",
+      "from": "fixtures",
+      "to": "transport",
+      "label": "client"
+    },
+    {
+      "id": "fixture-wire",
+      "from": "fixtures",
+      "to": "wire",
+      "label": "raw oracle"
+    },
+    {
+      "id": "fixture-sql",
+      "from": "fixtures",
+      "to": "sql",
+      "label": "read-only"
+    },
+    {
+      "id": "browser-sut",
+      "from": "browser",
+      "to": "sut",
+      "label": "UI"
+    },
+    {
+      "id": "transport-sut",
+      "from": "transport",
+      "to": "sut",
+      "label": "HTTP"
+    },
+    {
+      "id": "wire-sut",
+      "from": "wire",
+      "to": "sut",
+      "label": "wire"
+    },
+    {
+      "id": "sut-db",
+      "from": "sut",
+      "to": "db",
+      "label": "transactions"
+    },
+    {
+      "id": "sql-db",
+      "from": "sql",
+      "to": "db",
+      "label": "verify",
+      "variant": "emphasis"
+    },
+    {
+      "id": "spec-risk",
+      "from": "specs",
+      "to": "risk",
+      "label": "discovery"
+    },
+    {
+      "id": "risk-ci",
+      "from": "risk",
+      "to": "ci",
+      "label": "reconcile"
+    },
+    {
+      "id": "agent-sut",
+      "from": "agent",
+      "to": "sut",
+      "label": "fresh lab",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Runtime",
+      "items": [
+        "Role contexts and typed clients exercise the same synthetic application.",
+        "Expected business results remain independent of selectors and implementation."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Evidence",
+      "items": [
+        "Read-only SQL proves persistent state; CI checks exact first-attempt test identities.",
+        "20 registered risks and eight intended fault detections were verified at v0.2.0."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Offline AI",
+      "items": [
+        "Scripted plan proposals do not control credentials or target environment.",
+        "Offline evaluations establish harness behavior, not model accuracy."
+      ]
+    }
+  ]
+}
