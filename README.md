@@ -21,6 +21,7 @@ architecture exists, not simply how many tests it contains.
 - Domain-oriented page components, shared and domain-owned selector modules, typed API clients, independent Zod/OpenAPI contracts and scoped fixtures.
 - Test-owned data, capability-specific API sessions, independent merchant/buyer browser contexts, parallel execution and independent SQL cleanup audits.
 - A versioned risk register distinguishes discovered coverage, observed execution, uncovered risks, and controlled defect detection.
+- Native Playwright steps, safe attempt diagnostics, exact semantic locator contracts, strict request correlation, scoped browser recovery faults and targeted cross-browser/mobile-web projects exercise the runner without replacing independent business oracles.
 - CI enforces naming, import grouping, selector and implementation boundaries, framework tests, risk ownership, sharded integration, exact inventory reconciliation, controlled defects and scheduled browser compatibility. Retained reports contain screened metadata only.
 - Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-pass and role-separated workflows exercise the same tasks; the executable evaluator runs bounded plans against the correct and deliberately defective lab.
 
@@ -63,7 +64,10 @@ Useful commands:
 | npm run serve:dev                | manual local demonstration on 127.0.0.1:3100                                                          |
 
 `QE_CROSS_BROWSER=1 npm test -- --project=ui-firefox --project=ui-webkit` enables those browser
-projects after the browsers are installed. For a dedicated external local DB (e.g. Docker Compose
+projects after the browsers are installed. The compatibility matrix also selects
+`journeys-firefox`, `journeys-webkit`, `checkout-mobile-chrome`, and `checkout-mobile-safari`,
+with exact first-attempt inventory reconciliation in CI. Device projects emulate mobile browsers,
+not native app execution. For a dedicated external local DB (e.g. Docker Compose
 under infra), set `DATABASE_URL` to the loopback `/qe` database and `QE_DISPOSABLE_DATABASE=1`.
 The runner rejects other databases and checks the test tables are empty before and after the run.
 

@@ -22,14 +22,22 @@ export class CatalogPage {
     return this.#priceEditor.error;
   }
 
+  get priceInput(): Locator {
+    return this.#priceEditor.input;
+  }
+
+  get savePriceButton(): Locator {
+    return this.#priceEditor.save;
+  }
+
   async open(merchantToken: string, productId: string): Promise<void> {
     await this.#page.goto('/merchant');
     await this.#page
-      .getByLabel(CATALOG_LABELS.MERCHANT_TOKEN)
+      .getByLabel(CATALOG_LABELS.MERCHANT_TOKEN, { exact: true })
       .describe('Merchant sign-in token field')
       .fill(merchantToken);
     await this.#page
-      .getByRole(COMMON_ROLES.BUTTON, { name: COMMON_LABELS.SIGN_IN })
+      .getByRole(COMMON_ROLES.BUTTON, { name: COMMON_LABELS.SIGN_IN, exact: true })
       .describe('Merchant sign-in button')
       .click();
     await this.#loadProduct(productId);
@@ -50,11 +58,11 @@ export class CatalogPage {
 
   async #loadProduct(productId: string): Promise<void> {
     await this.#page
-      .getByLabel(COMMON_LABELS.PRODUCT_ID)
+      .getByLabel(COMMON_LABELS.PRODUCT_ID, { exact: true })
       .describe('Merchant product lookup field')
       .fill(productId);
     await this.#page
-      .getByRole(COMMON_ROLES.BUTTON, { name: CATALOG_BUTTONS.LOAD_PRODUCT })
+      .getByRole(COMMON_ROLES.BUTTON, { name: CATALOG_BUTTONS.LOAD_PRODUCT, exact: true })
       .describe('Load merchant product button')
       .click();
   }

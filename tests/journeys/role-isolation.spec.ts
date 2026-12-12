@@ -59,40 +59,51 @@ test('ROLE-1 merchant catalog and buyer checkout stay isolated while sharing bus
   databaseVerifier,
 }) => {
   const origin = new URL(frameworkConfig.baseURL).origin;
-  await expect(merchantBrowserPage).toHaveURL(new URL('/merchant', origin).href);
-  await expect(buyerBrowserPage).toHaveURL(new URL('/buyer', origin).href);
-  expect(merchantBrowserPage.context()).not.toBe(buyerBrowserPage.context());
 
-  await markBrowser(merchantBrowserPage, origin, 'merchant');
-  await markBrowser(buyerBrowserPage, origin, 'buyer');
-  await proveBrowser(merchantBrowserPage, origin, 'merchant');
-  await proveBrowser(buyerBrowserPage, origin, 'buyer');
+  await test.step('Verify the two browser sessions stay isolated', async () => {
+    await expect(merchantBrowserPage).toHaveURL(new URL('/merchant', origin).href);
+    await expect(buyerBrowserPage).toHaveURL(new URL('/buyer', origin).href);
+    expect(merchantBrowserPage.context()).not.toBe(buyerBrowserPage.context());
 
-  const priceInCents = 3700;
-  await catalogPage.updatePrice(product.id, priceInCents);
-  await expect(catalogPage.price).toHaveText('$37.00');
-  expect(await catalogClient.getProduct(product.id)).toMatchObject({ priceInCents });
-
-  await buyerPage.placeOrder(product.id);
-  await expect(buyerPage.total).toHaveText('$37.00');
-  await expect(buyerPage.status).toHaveText('pending');
-  const orderId = await buyerPage.orderId.innerText();
-  expect(orderId).toMatch(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu);
-  expect(await buyerClient.getOrder(orderId)).toMatchObject({
-    productId: product.id,
-    priceInCents,
-    status: 'pending',
-    paymentEvents: 0,
+    await markBrowser(merchantBrowserPage, origin, 'merchant');
+    await markBrowser(buyerBrowserPage, origin, 'buyer');
+    await proveBrowser(merchantBrowserPage, origin, 'merchant');
+    await proveBrowser(buyerBrowserPage, origin, 'buyer');
   });
 
-  await providerClient.deliverPayment({ eventId: randomUUID(), orderId, status: 'paid' });
-  await buyerPage.refreshStatus();
-  await expect(buyerPage.status).toHaveText('paid');
-  await expect(merchantBrowserPage).toHaveURL(new URL('/merchant', origin).href);
-  await expect(catalogPage.price).toHaveText('$37.00');
-  expect(await databaseVerifier.paymentState(tenant.tenantId, orderId)).toEqual({
-    status: 'paid',
-    paymentEffects: 1,
-    uniqueEvents: 1,
+  const priceInCents = 3700;
+
+  await test.step('Update the merchant catalog price', async () => {
+    await catalogPage.updatePrice(product.id, priceInCents);
+    await expect(catalogPage.price).toHaveText('$37.00');
+    expect(await catalogClient.getProduct(product.id)).toMatchObject({ priceInCents });
+  });
+
+  const orderId = await test.step('Place and verify the pending buyer order', async () => {
+    await buyerPage.placeOrder(product.id);
+    await expect(buyerPage.total).toHaveText('$37.00');
+    await expect(buyerPage.status).toHaveText('pending');
+    const orderId = await buyerPage.orderId.innerText();
+    expect(orderId).toMatch(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu);
+    expect(await buyerClient.getOrder(orderId)).toMatchObject({
+      productId: product.id,
+      priceInCents,
+      status: 'pending',
+      paymentEvents: 0,
+    });
+    return orderId;
+  });
+
+  await test.step('Confirm payment and verify the persistent result', async () => {
+    await providerClient.deliverPayment({ eventId: randomUUID(), orderId, status: 'paid' });
+    await buyerPage.refreshStatus();
+    await expect(buyerPage.status).toHaveText('paid');
+    await expect(merchantBrowserPage).toHaveURL(new URL('/merchant', origin).href);
+    await expect(catalogPage.price).toHaveText('$37.00');
+    expect(await databaseVerifier.paymentState(tenant.tenantId, orderId)).toEqual({
+      status: 'paid',
+      paymentEffects: 1,
+      uniqueEvents: 1,
+    });
   });
 });

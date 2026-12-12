@@ -32,12 +32,16 @@ SUT echoes a well-formed v4 request UUID in the response or generates one itself
 requests. That UUID correlates one request; it is not authentication or independent proof of provenance.
 Classify product vs. test vs. infrastructure only after inspecting independent evidence.
 
-Playwright retains traces and screenshots on failure only when explicitly enabled for a **local
-synthetic loopback run**. For example, use `QE_LOCAL_DIAGNOSTICS=1 npm test -- --project=ui --workers=1`
-to collect a private trace for triage. CI, staging, evaluation and non-loopback targets disable both.
-CI publishes screened metadata for seven days. Raw local traces, HTML/JSON and screenshots may
-still contain synthetic credentials or session data: do not upload them, commit them, or use this
-diagnostic mode against real services. Remove local artifacts after triage.
+The credential-bearing framework disables Playwright traces, screenshots and video in every
+project, including local, staging and evaluation. Raw opt-in is not supported. Inspect sanitized
+transport diagnostics, private attempt metadata and screened CI summaries. Business tests annotate
+the opaque attempt identity automatically through the custom fixture; failing attempts may attach
+a schema-validated status and bounded error count. Native business steps name phases in the private
+report without using request data, credentials or concrete IDs. The metadata-only publication
+summary deliberately excludes annotations, attachments, step text and exception details. For a synthetic
+loopback reproduction only, use Playwright Inspector locally without recording raw evidence.
+CI publishes screened metadata for seven days. Raw HTML/JSON reports may contain error
+details and session data: do not upload or commit them. Remove local artifacts after triage.
 
 ## Flakiness review and quarantine
 

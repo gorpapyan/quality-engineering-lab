@@ -19,28 +19,17 @@ test('CAT-2 invalid price leaves the original record unchanged', async ({
 test('AUTH-1 cross-tenant access is denied without changing the record', async ({
   tenantFactory,
   catalogClient,
-  frameworkConfig,
-  playwright,
+  rawContractRequest,
 }) => {
   const other = await tenantFactory.createTenant();
-  const otherOwner = await playwright.request.newContext({
-    baseURL: frameworkConfig.baseURL,
-    extraHTTPHeaders: { Authorization: `Bearer ${other.merchantToken}` },
+  expect(await catalogClient.getProductStatus(other.productId), 'AUTH-1 GET denial').toBe(403);
+  expect(await catalogClient.updatePriceStatus(other.productId, 999), 'AUTH-1 PATCH denial').toBe(
+    403,
+  );
+  const response = await rawContractRequest(other.merchantToken, {
+    kind: 'readProduct',
+    productId: other.productId,
   });
-  try {
-    expect(await catalogClient.getProductStatus(other.productId), 'AUTH-1 GET denial').toBe(403);
-    expect(await catalogClient.updatePriceStatus(other.productId, 999), 'AUTH-1 PATCH denial').toBe(
-      403,
-    );
-    const response = await otherOwner.get(`/products/${other.productId}`);
-    try {
-      expect(response.status()).toBe(200);
-      const actual: unknown = await response.json();
-      expect(actual).toMatchObject({ id: other.productId, priceInCents: other.priceInCents });
-    } finally {
-      await response.dispose();
-    }
-  } finally {
-    await otherOwner.dispose();
-  }
+  expect(response.status).toBe(200);
+  expect(response.body).toMatchObject({ id: other.productId, priceInCents: other.priceInCents });
 });

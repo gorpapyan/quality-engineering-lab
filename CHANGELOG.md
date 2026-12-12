@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Strengthen Playwright-native semantic matching, response correlation, raw oracle request boundaries,
+  automatic sanitized attempt diagnostics and business steps.
+- Add browser checkout recovery scenarios, accessible semantics snapshots, targeted compatibility
+  projects and validated runner configuration with bounded global execution.
+
 - Add bounded synthetic provider outage recovery, tenant/order-scoped fault injection, independent
   API/SQL and OpenAPI verification, explicit exhausted delivery behavior, and a seeded
   recovered-event loss control. Preserve the ordinary webhook contract and generic transport

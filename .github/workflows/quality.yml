@@ -182,7 +182,10 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: quality-gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      QE_CROSS_BROWSER: '1'
+      QE_WORKERS: '2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -198,6 +201,15 @@ jobs:
       - name: Install pinned browser matrix
         timeout-minutes: 8
         run: npx playwright install chromium firefox webkit
-      - run: npm test -- --project=ui --project=ui-firefox --project=ui-webkit
-        env:
-          QE_CROSS_BROWSER: '1'
+      - name: Discover, run and reconcile the compatibility matrix
+        run: |
+          projects=(--project=ui --project=ui-firefox --project=ui-webkit
+                    --project=journeys-firefox --project=journeys-webkit
+                    --project=checkout-mobile-chrome --project=checkout-mobile-safari)
+          mkdir -p .qe
+          node node_modules/@playwright/test/cli.js test --list "${projects[@]}" --reporter=json > .qe/compatibility-discovery.json
+          node --import tsx scripts/browser-compatibility.ts .qe/compatibility-discovery.json
+          code=0
+          npm test -- "${projects[@]}" || code=$?
+          node --import tsx scripts/browser-compatibility.ts .qe/compatibility-discovery.json test-results/results.json
+          exit "$code"

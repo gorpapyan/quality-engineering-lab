@@ -236,6 +236,32 @@
           "minTests": 1
         }
       ]
+    },
+    {
+      "id": "PAY-6",
+      "statement": "A buyer can recover from checkout transport failure without duplicate order or payment effects",
+      "oracle": "Scoped browser fault injection before delivery and after real commit, stable retry identity, visible error/recovery and independent persisted order and payment state",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/checkout-recovery.spec.ts",
+          "minTests": 2
+        }
+      ]
+    },
+    {
+      "id": "A11Y-2",
+      "statement": "Buyer checkout exposes the expected accessible controls and order summary semantics",
+      "oracle": "Native ARIA snapshot of user-visible stable roles and accessible names, excluding volatile identifiers and credentials",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/checkout-semantics.spec.ts",
+          "minTests": 1
+        }
+      ]
     }
   ],
   "defects": [

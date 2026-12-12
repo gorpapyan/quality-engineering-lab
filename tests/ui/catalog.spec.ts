@@ -20,5 +20,9 @@ test('CAT-2 merchant sees invalid price rejection; the price remains unchanged',
 }) => {
   await catalogPage.updatePrice(product.id, 0);
   await expect(catalogPage.error).toBeVisible();
+  await expect(catalogPage.error).toHaveText('Price must be a positive whole number of cents');
+  await expect(catalogPage.price).toHaveText('$15.00');
+  await catalogPage.reload();
+  await expect(catalogPage.price).toHaveText('$15.00');
   expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(product.priceInCents);
 });
