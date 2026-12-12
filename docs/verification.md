@@ -1,6 +1,18 @@
 # Verification evidence
 
-## Verified mainline snapshot (PR #15)
+## Verified mainline snapshot (PR #16)
+
+The December 12, 2026 UTC main commit `314030096288b3fafb157f0be026d0f37fba4348` exactly
+matched reviewed head `19bf8b2bf3b7c2c2338197eefcc6a932a6e680ff`. The
+[final main quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49022518817)
+passed 134 framework + 52 agent + 42 first-attempt integration tests (228 core), exact 21+21 shard
+inventory, 20/20 registered risks, 8/8 intended controlled defects, pinned PostgreSQL, zero
+residual rows and exemptions. [Official browser matrix](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49022230485)
+reconciled 39 first-attempt tests with zero DB rows. [Offline study](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49022154177)
+completed 48 scripted invocations, 36 known-good and 12 precise faults, no live model/spend.
+See the [v0.2.0 candidate evidence](evidence/release-v0.2.0.md) for release status and limits.
+
+## Historical verified mainline snapshot (PR #15)
 
 Main commit `91e8b336af63300713574e8b44ded8645f0b9f27` exactly matched corrected reviewed
 candidate `13c3f1dac3f02b36821a9594c85516b316f43677`. The
@@ -13,7 +25,7 @@ completed 48 actual isolated invocations (36 known-good passes, 12 precise contr
 zero live model calls or model spend. The first failed lint/ARIA runs below remain historical evidence.
 No new tag, live model, native mobile or real staging claims.
 
-## Assertion and test-design upgrade candidate
+## Historical assertion and test-design upgrade candidate
 
 See [assertion and scenario design](assertion-and-test-design.md). The local integrated code
 passed 134 framework, 52 agent, 31 API/contract tests and independent zero-row cleanup.
@@ -26,7 +38,7 @@ new independent SQL assertion detected it at the intended marker. The eighth bro
 failed before execution because the pinned Chromium executable was missing; no browser defect
 detection is claimed and the complete local defect gate correctly remains red. The incorrect
 checkout-copy variant requires real hosted browser execution.
-Official PR quality/defect, compatibility, and offline workflows are required before merging.
+The official candidate and merged main workflows subsequently passed as recorded above.
 
 ## Historical verified mainline snapshot (PR #14)
 

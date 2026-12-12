@@ -16,7 +16,7 @@ through [the scoped SQL adapter](../src/adapters/marketplace-db.ts).
 
 The important assertion is not merely that the response says "paid." A repeated callback could
 still cause a duplicate financial effect. The controlled defective application actually increments
-the count on replay. The [defect evidence](evidence/readiness-defects.json) records failure at the
+the count on replay. The historical [initial defect evidence](evidence/readiness-defects.json) records failure at the
 expected business assertion, rather than a startup failure or unrelated exception. The
 PAY-5 recovery scenario extends this pattern: two real synthetic 503 responses leave the
 order pending with no effects, the third attempt uses the same event identity, a replay
@@ -42,8 +42,9 @@ order, deliver and replay a payment, read current state and make independent ass
 select the environment, credentials, arbitrary commands or defect variant. The validator uses a new
 disposable lab per run and only credits the intended assertion failure.
 
-The three-task scripted comparison ran 24 actual lab invocations (18 successful known-good
-runs and six correctly detected defects). Both arms used the same fixture designs, so a tie verifies
+The initial three-task scripted comparison ran 24 actual lab invocations. The current repeated
+offline study completed 48 actual invocations (36 successful known-good runs and 12 precise defects);
+see [latest verified implementation](evidence/release-v0.2.0.md). Both arms used fixture designs, so a tie verifies
 the harness rather than establishing that roles improve a live model.
 
 ## Reproduce locally

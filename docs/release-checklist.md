@@ -31,7 +31,7 @@ evidence package being considered, not the current default branch unless they ma
 Do not release if a scope, security, or provenance check is unresolved. Capture the blocker and the
 evidence needed to resolve it.
 
-## Main branch policy (proposed)
+## Main branch policy (active)
 
 Before enabling protection, confirm the exact GitHub Actions status check names on a green
 PR. The always-run quality workflow should require `quality-gates`, `integration (1)`,
@@ -42,5 +42,9 @@ impossible to update. Automated review is valuable but not a substitute for owne
 
 The official browser workflow is intentionally scheduled/manual, and the offline agent
 workflow has path filters. Do not select conditional checks as unconditional required
-statuses without making those workflows run on every relevant PR first. Verify actual
-settings after owner approval; this document does not itself protect main.
+statuses without making those workflows run on every relevant PR first. The owner approved the [active ruleset](https://github.com/gorpapyan/quality-engineering-lab/settings/rules/29380712)
+on December 12, 2026 UTC. Saved configuration was verified: default branch, no bypass list,
+required PR and current-base checks, exact five GitHub Actions job names; force pushes and
+deletion blocked. Zero mandatory third-party approvals support the solo-maintainer workflow.
+This rule does not require conditional browser or offline status contexts; review them on
+the exact relevant candidate before release.

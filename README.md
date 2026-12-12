@@ -6,12 +6,12 @@ a controlled payment simulator. It demonstrates architecture and evidence, not p
 
 ## Review the engineering decisions
 
-| Evidence to inspect                                          | What it demonstrates                                                                              |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| [Two-minute technical walkthrough](docs/portfolio-review.md) | Payment replay, independent SQL oracle, incomplete-green-run detection and bounded AI test design |
-| [Architecture and design decisions](docs/architecture.md)    | Layer boundaries, disposable runtime and deterministic evaluation                                 |
-| [Verified execution evidence](docs/verification.md)          | Exact measured results, links to hosted CI and limitations                                        |
-| [Runbook and reliability reporting](docs/runbook.md)         | Reproduction, triage, first-attempt and retry evidence                                            |
+| Evidence to inspect                                                | What it demonstrates                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [Five-minute technical walkthrough](docs/interview-walkthrough.md) | Payment replay, independent SQL oracle, incomplete-green-run detection and bounded AI test design |
+| [Architecture overview and design](docs/architecture-overview.md)  | Layer boundaries, disposable runtime and deterministic evaluation                                 |
+| [Verified execution evidence](docs/verification.md)                | Exact measured results, links to hosted CI and limitations                                        |
+| [Runbook and reliability reporting](docs/runbook.md)               | Reproduction, triage, first-attempt and retry evidence                                            |
 
 Start with the payment assertion and the CI inventory gate. Both show why the quality
 architecture exists, not simply how many tests it contains.
@@ -26,7 +26,8 @@ architecture exists, not simply how many tests it contains.
 - Five-role AI workflow proposes reviewable work, with typed artifacts, bounded execution and digest-bound approval. Normal tests run without model credentials. Scripted comparisons of single-pass and role-separated workflows exercise the same tasks; the executable evaluator runs bounded plans against the correct and deliberately defective lab.
 
 For a code-level explanation of patterns and tradeoffs, see [design patterns](docs/design-patterns.md).
-The first release has a [reviewable evidence pack](docs/evidence/release-v0.1.0.md) linked to its exact CI runs.
+The initial [v0.1.0 evidence pack](docs/evidence/release-v0.1.0.md) remains unchanged.
+The [v0.2.0 candidate evidence](docs/evidence/release-v0.2.0.md) describes its verified implementation baseline and the release gates.
 The latest verified mainline snapshot is recorded in [verification evidence](docs/verification.md).
 
 ## Quick start
@@ -128,7 +129,7 @@ The example domain is a placeholder, not a deployed environment. Local fixture/p
 
 ## Versioning and contribution
 
-See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [candidate readiness review](docs/release-readiness.md) for the exact checked revision and remaining decisions. The project remains a pre-1.0 reference lab; no production deployment or npm package publication is implied.
+See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [v0.2.0 candidate evidence](docs/evidence/release-v0.2.0.md) for the checked implementation and remaining release decisions; the [initial readiness review](docs/release-readiness.md) is historical. The project remains a pre-1.0 reference lab; no production deployment or npm package publication is implied.
 
 ## License
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+No unreleased changes.
+
+## 0.2.0
+
 - Strengthen assertion governance, independent scenario expectations, boundary-value and authorization
   matrices, order replay persistence and terminal-state tests. Verify independent API and UI oracle
   defects at exact assertion markers.
@@ -41,6 +45,11 @@
 - Add blinded, hash-bound reviewer calibration and adjudication tooling without fabricated ratings.
 - Add repeated offline executable studies with observed and expected denominators, plus conservative
   monetary reservation controls for any separately approved future API experiment.
+
+- Add an active default-branch ruleset with PR-only changes and five always-run checks, pinned
+  independent secret scans, an updated evidence pack and a five-minute technical interview walkthrough.
+- Migration: raw recording opt-in and inline selectors/assertion budgets are no longer supported;
+  install official Chromium before running controlled defects, including the UI variant.
 
 ## 0.1.0
 
