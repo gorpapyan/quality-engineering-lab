@@ -27,6 +27,32 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - run: npm run secrets:check -- --history
+      - name: Independently scan tracked source and reachable history
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scan_dir=$(mktemp -d "$RUNNER_TEMP/qe-secret-audit.XXXXXX")
+          trap 'rm -rf "$scan_dir"' EXIT
+          archive="$scan_dir/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 60 \
+            --retry 1 --output "$archive" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$scan_dir" gitleaks
+          mkdir "$scan_dir/tracked"
+          git archive HEAD | tar -x -C "$scan_dir/tracked"
+          # No scanner details, findings or raw reports enter the public CI log/artifact.
+          if ! (cd "$scan_dir" && ./gitleaks dir --redact=100 --no-banner tracked) >"$scan_dir/tree.log" 2>&1; then
+            echo "Independent tracked-source scan failed; investigate in a private local reproduction."
+            exit 1
+          fi
+          if ! (cd "$scan_dir" && ./gitleaks git --redact=100 --no-banner --log-opts="--all" "$GITHUB_WORKSPACE") >"$scan_dir/history.log" 2>&1; then
+            echo "Independent reachable-history scan failed; investigate in a private local reproduction."
+            exit 1
+          fi
+          echo "Pinned Gitleaks v8.30.1 completed tracked-source and reachable-history scans: no findings."
       - run: npm audit --audit-level=high
       - name: Compare the proposed contract with the reviewed PR base
         if: github.event_name == 'pull_request'
