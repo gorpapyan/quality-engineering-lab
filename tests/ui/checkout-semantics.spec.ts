@@ -17,7 +17,8 @@ test('A11Y-2 checkout exposes accessible form and pending-order controls', async
     - main:
       - /children: equal
       - heading "Buyer checkout" [level=1]
-      - textbox "Product ID"
+      - text: Product ID
+      - textbox "Product ID" [required]
       - button "Place order"
   `);
 

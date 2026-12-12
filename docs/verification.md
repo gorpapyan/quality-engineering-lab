@@ -43,6 +43,19 @@ both arms 6/6 tasks); only documentation/workflow trigger coverage changed subse
 No external model calls or spend. The hosted offline study will verify the exact final
 candidate independently. Current mainline evidence remains the PR #14 snapshot above.
 
+The first [candidate quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49019410180)
+reported a flaky typed-lint probe. A process-local reproduction showed that linting virtual
+contents at the actual shared selector-module path changed later import resolution from clean
+to false source-provenance errors. The selector-module probes now run in a separate process;
+the parent validates real imports afterwards. Three serial repetitions of all seven page-object
+lint checks passed without retry. The first [official compatibility run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49019457085)
+passed 34 of 39 tests; the five checkout ARIA cases rejected an independently incomplete
+baseline that omitted the actual visible Product ID label and required input attribute.
+The expectation is corrected against reviewed markup and observed accessibility semantics,
+retaining exact children and strengthening the required attribute. The original failed runs
+remain recorded. The corrected candidate requires fresh hosted verification; no gate
+or assertion is waived.
+
 ## Historical hosted snapshot (PR #13)
 
 The preceding main commit `c743c2f1a19d1c1b922c7574f6b3bebfa17071c2` exactly matched its

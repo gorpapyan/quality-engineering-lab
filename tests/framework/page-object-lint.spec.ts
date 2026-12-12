@@ -1,5 +1,9 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
 import { ESLint } from 'eslint';
 import { expect, test } from '@playwright/test';
+import { z } from 'zod';
 
 const eslint = new ESLint();
 const area = 'src/domains/catalog/catalog.page.ts';
@@ -136,22 +140,54 @@ test('selector enforcement spans framework source and UI journeys, not non-UI su
   expect(await pageRules(source, 'tests/api/catalog.spec.ts')).toEqual([]);
 });
 
-test('approved selector modules require exported const string bags', async () => {
-  const filePath = 'src/ui/common.selectors.ts';
+test('approved selector modules require exported const string bags without contaminating selector lookup', async () => {
   const accepted = "export const VALUES = { ACTION: 'Submit' } as const;";
-  expect(await pageRules(accepted, filePath)).toEqual([]);
-  for (const rejected of [
+  const rejected = [
     "export let VALUES = { ACTION: 'Submit' } as const;",
     "export const VALUES = { ACTION: 'Sub' + 'mit' } as const;",
     'export const VALUES = { ACTION: /submit/ } as const;',
     "export const VALUES = { ACTION: 'Submit' };",
     'export const VALUES = { ...helper() } as const;',
     "const VALUES = { ACTION: 'Submit' } as const; export { VALUES };",
-  ]) {
-    expect(await pageRules(rejected, filePath)).toEqual([
+  ];
+  // Project-service virtual source updates can persist across ESLint calls in a worker.
+  // Lint the synthetic selector-module contents in an isolated process, never in the
+  // service which resolves real selector imports for the other provenance probes.
+  const result = execFileSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      fileURLToPath(new URL('./fixtures/selector-module-probe.ts', import.meta.url)),
+    ],
+    { input: JSON.stringify([accepted, ...rejected]), encoding: 'utf8', timeout: 20_000 },
+  );
+  const messages = z
+    .array(
+      z.array(
+        z.object({
+          ruleId: z.string(),
+          messageId: z.string(),
+          severity: z.number(),
+        }),
+      ),
+    )
+    .parse(JSON.parse(result));
+  expect(messages).toEqual([
+    [],
+    ...rejected.map(() => [
       { ruleId: 'qe-page/centralized-selector', messageId: 'module', severity: 2 },
-    ]);
-  }
+    ]),
+  ]);
+  const realImport = `
+    import type { Page } from '@playwright/test';
+    import { COMMON_ROLES, COMMON_LABELS } from '../../ui/common.selectors.js';
+    function select(page: Page) {
+      return page.getByRole(COMMON_ROLES.BUTTON, {name: COMMON_LABELS.SIGN_IN, exact: true})
+        .describe('Real shared selector');
+    }
+  `;
+  expect(await pageRules(realImport)).toEqual([]);
 });
 
 test('selector method extraction is rejected while typed computed calls are still checked', async () => {
