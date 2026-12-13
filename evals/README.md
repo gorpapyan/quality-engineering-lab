@@ -1,5 +1,7 @@
 # QA agent benchmarks
 
+[Evaluation architecture diagrams](../docs/archify/README.md#evaluation-engineering) show the evidence map, executable evaluation and follow-up human/live safeguards.
+
 Run the offline Playwright tests under `tests/agents`. They use scripted provider outputs, synthetic inputs and deterministic assertion results. This stage verifies orchestration and controls, not model quality.
 
 The protocol benchmark checks the happy path, denied plan and merge approvals, protected dataset paths, path traversal, invented requirement IDs, one permitted repair, and rejection of repair for a product defect. Separate tests check strict output shape, approval digest binding and timeout. The benchmark answers are held by the evaluator, never included in provider requests.

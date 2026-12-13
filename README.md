@@ -34,7 +34,7 @@ GitHub displays the static previews directly and the test runner does not depend
 
 ![Framework implementation architecture](docs/archify/framework-layers.svg)
 
-[View dependency policy, runtime and order-replay diagrams](docs/archify/README.md).
+[View framework and runtime diagrams](docs/archify/README.md) · [Evaluation engineering visuals](docs/archify/README.md#evaluation-engineering).
 
 ## Quick start
 

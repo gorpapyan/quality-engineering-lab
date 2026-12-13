@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 845" width="1290" height="845" role="img" aria-labelledby="title description" font-family="system-ui,Arial,sans-serif">
+<title id="title">Human calibration and live evaluation safeguards</title>
+<desc id="description">Real human evidence and paid-model evidence require separate authorization and measurement. Independently rendered static preview of the authored diagram data.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#65788f"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087c71"/></marker></defs>
+<rect x="0" y="0" width="1290" height="845" rx="0" fill="#f6f8fc" stroke="none"/>
+<text x="36" y="34" fill="#087c71" font-size="13" font-weight="700" text-anchor="start">QUALITY ENGINEERING LAB  /  v0.2.0</text>
+<text x="36" y="66" fill="#12263b" font-size="27" font-weight="700" text-anchor="start">Human calibration and live evaluation safeguards</text>
+<text x="36" y="89" fill="#52647b" font-size="14" font-weight="400" text-anchor="start">Real human evidence and paid-model evidence require separate authorization and measurement</text>
+<rect x="36" y="112" width="1217" height="62" rx="12" fill="#fff2df" stroke="none"/>
+<text x="54" y="137" fill="#945a17" font-size="15" font-weight="700" text-anchor="start">IMPLEMENTED TOOLING  ·  NO HUMAN RATINGS OR LIVE MODEL RESULTS YET</text>
+<text x="54" y="158" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">These are separate future evidence paths, not stages automatically invoked by offline CI.</text>
+<text x="36" y="204" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">HUMAN CALIBRATION</text>
+<text x="658" y="204" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">OPTIONAL LIVE MODEL EXPERIMENT</text>
+<rect x="36" y="218" width="595" height="128" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="228" width="4" height="108" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="247" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">1  ·  Freeze and blind</text>
+<text x="54" y="267" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">scripts/calibration.ts · evals/calibration.ts</text>
+<text x="54" y="293" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Synthetic unpublished excerpts; human privacy review.</text>
+<text x="54" y="312" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Separate answer/arm mapping; versioned rubric and packet digest.</text>
+<text x="54" y="331" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Opaque reviewer assignments, no identity or outcome labels.</text>
+<rect x="658" y="218" width="595" height="128" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="658" y="228" width="4" height="108" rx="2" fill="#b27623" stroke="none"/>
+<text x="676" y="247" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">1  ·  Approve exact experiment</text>
+<text x="676" y="267" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">docs/live-evaluation.md · external dataset schema</text>
+<text x="676" y="293" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Human-approved dataset hash, model/project and limits.</text>
+<text x="676" y="312" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Unseen reviewed cases; rubric outside provider input.</text>
+<text x="676" y="331" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">All 3 supported defect families; dedicated scoped transport.</text>
+<polyline points="334,346 334,354 180,354 180,362" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="334,346 334,354 487,354 487,362" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="955,346 955,362" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="363" width="288" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="373" width="4" height="103" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="392" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">2A  ·  Reviewer A</text>
+<text x="54" y="412" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Digest-bound packet</text>
+<text x="54" y="438" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Independent decisions</text>
+<text x="54" y="457" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">0/1/2, N/A or abstain</text>
+<text x="54" y="476" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Evidence and rationale</text>
+<rect x="343" y="363" width="288" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="343" y="373" width="4" height="103" rx="2" fill="#3866aa" stroke="none"/>
+<text x="361" y="392" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">2B  ·  Reviewer B</text>
+<text x="361" y="412" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Same content, own packet</text>
+<text x="361" y="438" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No access to A’s ratings</text>
+<text x="361" y="457" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Same rubric &amp; citations</text>
+<text x="361" y="476" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No fabricated responses</text>
+<rect x="658" y="363" width="595" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="658" y="373" width="4" height="103" rx="2" fill="#b27623" stroke="none"/>
+<text x="676" y="392" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">2  ·  Admission and monetary reservation</text>
+<text x="676" y="412" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/live-money-budget.ts · live-executable-provider.ts</text>
+<text x="676" y="438" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Reserve count-request allowance, verify input token preflight.</text>
+<text x="676" y="457" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Reserve full input and requested output cap before generation.</text>
+<text x="676" y="476" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No refunds for dispatched requests; stop on budget mismatch.</text>
+<polyline points="180,486 180,501 334,501 334,517" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="487,486 487,501 334,501 334,517" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="955,486 955,517" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="518" width="595" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="528" width="4" height="103" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="547" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">3  ·  Compare and adjudicate</text>
+<text x="54" y="567" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Five independent rubric dimensions</text>
+<text x="54" y="593" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Ownership · composition · oracle · lifecycle · style.</text>
+<text x="54" y="612" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Third independent reviewer resolves disagreements if needed.</text>
+<text x="54" y="631" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Cannot override agreement; missing ratings remain missing.</text>
+<rect x="658" y="518" width="595" height="123" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="658" y="528" width="4" height="103" rx="2" fill="#b27623" stroke="none"/>
+<text x="676" y="547" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">3  ·  Validate and execute</text>
+<text x="676" y="567" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Same bounded executable evaluator</text>
+<text x="676" y="593" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Strict role output and plan; no credentials in lab child.</text>
+<text x="676" y="612" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Matched budgets and task denominators for both arms.</text>
+<text x="676" y="631" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No credit for refusal, deadline, missing runs or wrong failures.</text>
+<polyline points="334,641 334,659" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="955,641 955,659" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="660" width="595" height="143" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="670" width="4" height="123" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="689" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">4  ·  Agreement and coverage report</text>
+<text x="54" y="709" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Canonical packet/rubric/review digests</text>
+<text x="54" y="735" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Numeric agreement only among pairs with two numeric ratings.</text>
+<text x="54" y="754" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Keep N/A, abstention, missing/unresolved and adjudication distinct.</text>
+<text x="54" y="773" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Zero denominator = unmeasured. Raw ratings stay private.</text>
+<text x="54" y="792" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Rubric changes require new calibration before unseen holdout.</text>
+<rect x="658" y="660" width="595" height="143" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="658" y="670" width="4" height="123" rx="2" fill="#b27623" stroke="none"/>
+<text x="676" y="689" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">4  ·  Fair comparison report</text>
+<text x="676" y="709" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Observed outcomes + provider usage</text>
+<text x="676" y="735" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Correctness, precise defects, repeatability and complete attempts.</text>
+<text x="676" y="754" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Report exact revisions and limits; distinguish spend reservations</text>
+<text x="676" y="773" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">from verified usage or invoice. No invoice guarantee.</text>
+<text x="676" y="792" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No actual live result or claim of model quality exists yet.</text>
+<text x="36" y="825" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Static preview · Authored diagram data · Archify renderer not used · Illustrative, not measured performance</text>
+</svg>

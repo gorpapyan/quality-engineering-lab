@@ -406,11 +406,409 @@ function dependencyPolicy() {
   );
 }
 
+function evaluationPanel(body, x, y, width, height, title, path, details, accent = '#3866aa') {
+  body.push(rect(x, y, width, height, '#fff', '#ccd7e5'));
+  body.push(rect(x, y + 10, 4, height - 20, accent, 'none', 2));
+  body.push(text(x + 18, y + 29, title, 17, '#12263b', 'start', 700));
+  body.push(text(x + 18, y + 49, path, 12, '#52647b', 'start', 600));
+  for (const [i, line] of details.entries()) body.push(text(x + 18, y + 75 + i * 19, line, 13));
+}
+function evaluationEvidence() {
+  const body = [];
+  const panel = (...args) => evaluationPanel(body, ...args);
+  body.push(
+    text(36, 123, 'OFFLINE EVIDENCE  ·  SEPARATE DENOMINATORS', 12, '#52647b', 'start', 700),
+  );
+  panel(
+    36,
+    136,
+    600,
+    164,
+    '01  ·  Coordinator protocol',
+    'evals/benchmark.ts · agents/coordinator.ts',
+    [
+      '15 scripted protocol cases: approvals, paths, grounded IDs,',
+      'one repair and refusal of unconfirmed/product failures.',
+      'Measures: decision and guardrail behavior, not model intelligence.',
+      'Trusted approval and validator hooks; no candidate code is run.',
+    ],
+  );
+  panel(
+    650,
+    136,
+    603,
+    164,
+    '02  ·  Grounded proposal comparison',
+    'evals/compare.ts · evals/held-out.ts',
+    [
+      '3 synthetic tasks per arm: single pass vs role separation.',
+      'Critical requirement links, invented IDs, ambiguity questions,',
+      'untrusted inputs, call counts, output bytes and elapsed time.',
+      'Links and question presence are not executed behavior.',
+    ],
+  );
+  panel(
+    36,
+    315,
+    600,
+    164,
+    '03  ·  Static review controls',
+    'evals/review-cases.ts · evals/review-score.ts',
+    [
+      '21 labeled snippets (8 clean, 13 expected-signal controls).',
+      '4 separate human-review controls; 4 trusted hook scenarios.',
+      'AST-only signals, false positives and missed findings.',
+      'No import, compile or execution of the proposal source.',
+    ],
+  );
+  panel(
+    650,
+    315,
+    603,
+    164,
+    '04  ·  Executable test-plan evidence',
+    'evals/executable-comparison.ts · execution-study.ts',
+    [
+      '3 tasks × 2 arms × 2 samples × 4 runs = 48 invocations.',
+      '36 known-good passes + 12 intended assertion detections.',
+      'Correctness, precise defect detection, repeatability and cleanup.',
+      'Real isolated synthetic Fastify/PostgreSQL lab; scripted plans.',
+    ],
+    '#087c71',
+  );
+  body.push(rect(36, 500, 1217, 72, '#e5f4f0'));
+  body.push(text(54, 527, 'What is verified today', 17, '#087c71', 'start', 700));
+  body.push(
+    text(
+      54,
+      549,
+      'The v0.2.0 evidence verifies deterministic controls and the fixture-driven harness, not general AI effectiveness.',
+      14,
+    ),
+  );
+  body.push(text(36, 605, 'FOLLOW-UP EVIDENCE  ·  NOT COLLECTED', 12, '#52647b', 'start', 700));
+  panel(
+    36,
+    618,
+    600,
+    124,
+    'Independent human calibration',
+    'evals/calibration.ts · docs/calibration.md',
+    [
+      'Two independent blinded ratings; adjudication and agreement.',
+      'Tooling tested; no actual human ratings collected.',
+    ],
+    '#b27623',
+  );
+  panel(
+    650,
+    618,
+    603,
+    124,
+    'Live model comparison',
+    'evals/live-executable-provider.ts · docs/live-evaluation.md',
+    [
+      'Approved unseen tasks, exact model and matched limits.',
+      'Adapter tested with fake transport; no live execution or spend.',
+    ],
+    '#b27623',
+  );
+  return frame(
+    {
+      meta: {
+        title: 'Evaluation evidence map',
+        subtitle:
+          'Different evaluation questions require different evidence; never pool unrelated denominators',
+      },
+    },
+    1290,
+    788,
+    body,
+  );
+}
+function executableEvaluation() {
+  const body = [];
+  const panel = (...args) => evaluationPanel(body, ...args);
+  body.push(text(36, 123, '1  ·  SAME TASK AND LIMITS FOR BOTH ARMS', 12, '#52647b', 'start', 700));
+  panel(36, 136, 775, 118, 'Provider-visible requirement', 'ORD-1 · PAY-1 · PAY-2', [
+    'Original order ID on replay, one payment effect, terminal failed status.',
+    'Only requirement text/ID and stage context enter the provider request.',
+  ]);
+  panel(
+    827,
+    136,
+    426,
+    118,
+    'Host-only rubric',
+    'evals/executable-comparison.ts',
+    [
+      'Expected steps, selected defect, failure ID.',
+      'Public fixtures, not a genuinely blind holdout.',
+    ],
+    '#087c71',
+  );
+  body.push(arrow('233,254 233,273'));
+  body.push(arrow('618,254 618,273'));
+  body.push(arrow('1253,195 1275,195 1275,450 1253,450', '#087c71', true));
+  panel(36, 274, 395, 104, 'A  ·  Single pass', 'baseline', ['One call → bounded JSON plan']);
+  panel(447, 274, 806, 104, 'B  ·  Role-separated', 'analyst → planner → reviewer', [
+    'Grounded analysis → plan → host validation → reviewer acceptance',
+  ]);
+  body.push(arrow('233,378 233,393 644,393 644,407'));
+  body.push(arrow('850,378 850,393 660,393 660,407'));
+  panel(
+    36,
+    408,
+    1217,
+    114,
+    '2  ·  Trusted candidate admission',
+    'evals/executable-plan.ts · evals/executable-comparison.ts',
+    [
+      'Strict 2–16 typed steps; legal action order, current snapshot, meaningful assertion and required rubric subsequence.',
+      'Role-separated plan is validated before its review. Invalid or rejected candidates remain failed rows.',
+    ],
+    '#087c71',
+  );
+  body.push(arrow('644,522 644,541'));
+  panel(
+    36,
+    542,
+    1217,
+    114,
+    '3  ·  Fixed Playwright interpreter, four fresh labs per accepted task/arm',
+    'scripts/run-executable-plan.ts · tests/evaluation',
+    [
+      'Credential-free child process; loopback only, bounded time/report/plan; no arbitrary code, shell or target selection.',
+      'Exactly one trusted test result and a zero-residual-row cleanup audit per run; evaluator selects fault variant.',
+    ],
+    '#087c71',
+  );
+  body.push(arrow('644,656 644,675'));
+  panel(36, 676, 292, 104, 'Known-good #1', 'Correctness', ['Must pass']);
+  panel(344, 676, 292, 104, 'Known-good #2', 'Repeatability', ['Must pass']);
+  panel(652, 676, 292, 104, 'Known-good #3', 'Repeatability', ['Must pass']);
+  panel(
+    960,
+    676,
+    293,
+    104,
+    'Seeded defect',
+    'Sensitivity',
+    ['Must fail at exact marker'],
+    '#b27623',
+  );
+  body.push(arrow('644,780 644,797'));
+  panel(
+    36,
+    798,
+    1217,
+    114,
+    '4  ·  Independent scorer and complete results',
+    'evals/quality-score.ts · evals/execution-study.ts',
+    [
+      'Accepted = correct baseline AND precise defect failure AND both repetitions pass. Crashes, skips, timeouts and wrong failures never earn credit.',
+      'Keep all attempted tasks, rejected plans and infrastructure errors in the denominator. Record observed runs and sample variance.',
+    ],
+    '#087c71',
+  );
+  body.push(rect(36, 934, 1217, 83, '#e5f4f0'));
+  body.push(
+    text(54, 961, '48 actual runs in the v0.2.0 offline study', 17, '#087c71', 'start', 700),
+  );
+  body.push(
+    text(
+      54,
+      985,
+      '3 tasks × 2 arms × 2 samples × 4 labs  =  36 successful known-good runs + 12 precise fault detections.',
+      14,
+    ),
+  );
+  body.push(
+    text(
+      54,
+      1005,
+      '0 external model calls · $0 model API spend · does not establish superiority of either arm.',
+      13,
+    ),
+  );
+  return frame(
+    {
+      meta: {
+        title: 'Executable evaluation: from plan to evidence',
+        subtitle:
+          'Scripted providers propose; the evaluator independently validates, chooses defects, executes and scores',
+      },
+    },
+    1290,
+    1055,
+    body,
+  );
+}
+function reviewerCalibration() {
+  const body = [];
+  const panel = (...args) => evaluationPanel(body, ...args);
+  body.push(rect(36, 112, 1217, 62, '#fff2df'));
+  body.push(
+    text(
+      54,
+      137,
+      'IMPLEMENTED TOOLING  ·  NO HUMAN RATINGS OR LIVE MODEL RESULTS YET',
+      15,
+      '#945a17',
+      'start',
+      700,
+    ),
+  );
+  body.push(
+    text(
+      54,
+      158,
+      'These are separate future evidence paths, not stages automatically invoked by offline CI.',
+      13,
+    ),
+  );
+  body.push(text(36, 204, 'HUMAN CALIBRATION', 12, '#52647b', 'start', 700));
+  body.push(text(658, 204, 'OPTIONAL LIVE MODEL EXPERIMENT', 12, '#52647b', 'start', 700));
+  panel(
+    36,
+    218,
+    595,
+    128,
+    '1  ·  Freeze and blind',
+    'scripts/calibration.ts · evals/calibration.ts',
+    [
+      'Synthetic unpublished excerpts; human privacy review.',
+      'Separate answer/arm mapping; versioned rubric and packet digest.',
+      'Opaque reviewer assignments, no identity or outcome labels.',
+    ],
+    '#087c71',
+  );
+  panel(
+    658,
+    218,
+    595,
+    128,
+    '1  ·  Approve exact experiment',
+    'docs/live-evaluation.md · external dataset schema',
+    [
+      'Human-approved dataset hash, model/project and limits.',
+      'Unseen reviewed cases; rubric outside provider input.',
+      'All 3 supported defect families; dedicated scoped transport.',
+    ],
+    '#b27623',
+  );
+  body.push(arrow('334,346 334,354 180,354 180,362'));
+  body.push(arrow('334,346 334,354 487,354 487,362'));
+  body.push(arrow('955,346 955,362'));
+  panel(36, 363, 288, 123, '2A  ·  Reviewer A', 'Digest-bound packet', [
+    'Independent decisions',
+    '0/1/2, N/A or abstain',
+    'Evidence and rationale',
+  ]);
+  panel(343, 363, 288, 123, '2B  ·  Reviewer B', 'Same content, own packet', [
+    'No access to A’s ratings',
+    'Same rubric & citations',
+    'No fabricated responses',
+  ]);
+  panel(
+    658,
+    363,
+    595,
+    123,
+    '2  ·  Admission and monetary reservation',
+    'evals/live-money-budget.ts · live-executable-provider.ts',
+    [
+      'Reserve count-request allowance, verify input token preflight.',
+      'Reserve full input and requested output cap before generation.',
+      'No refunds for dispatched requests; stop on budget mismatch.',
+    ],
+    '#b27623',
+  );
+  body.push(arrow('180,486 180,501 334,501 334,517'));
+  body.push(arrow('487,486 487,501 334,501 334,517'));
+  body.push(arrow('955,486 955,517'));
+  panel(
+    36,
+    518,
+    595,
+    123,
+    '3  ·  Compare and adjudicate',
+    'Five independent rubric dimensions',
+    [
+      'Ownership · composition · oracle · lifecycle · style.',
+      'Third independent reviewer resolves disagreements if needed.',
+      'Cannot override agreement; missing ratings remain missing.',
+    ],
+    '#087c71',
+  );
+  panel(
+    658,
+    518,
+    595,
+    123,
+    '3  ·  Validate and execute',
+    'Same bounded executable evaluator',
+    [
+      'Strict role output and plan; no credentials in lab child.',
+      'Matched budgets and task denominators for both arms.',
+      'No credit for refusal, deadline, missing runs or wrong failures.',
+    ],
+    '#b27623',
+  );
+  body.push(arrow('334,641 334,659'));
+  body.push(arrow('955,641 955,659'));
+  panel(
+    36,
+    660,
+    595,
+    143,
+    '4  ·  Agreement and coverage report',
+    'Canonical packet/rubric/review digests',
+    [
+      'Numeric agreement only among pairs with two numeric ratings.',
+      'Keep N/A, abstention, missing/unresolved and adjudication distinct.',
+      'Zero denominator = unmeasured. Raw ratings stay private.',
+      'Rubric changes require new calibration before unseen holdout.',
+    ],
+    '#087c71',
+  );
+  panel(
+    658,
+    660,
+    595,
+    143,
+    '4  ·  Fair comparison report',
+    'Observed outcomes + provider usage',
+    [
+      'Correctness, precise defects, repeatability and complete attempts.',
+      'Report exact revisions and limits; distinguish spend reservations',
+      'from verified usage or invoice. No invoice guarantee.',
+      'No actual live result or claim of model quality exists yet.',
+    ],
+    '#b27623',
+  );
+  return frame(
+    {
+      meta: {
+        title: 'Human calibration and live evaluation safeguards',
+        subtitle:
+          'Real human evidence and paid-model evidence require separate authorization and measurement',
+      },
+    },
+    1290,
+    845,
+    body,
+  );
+}
+
 const previews = [
   ['runtime-architecture.svg', architecture(read('runtime.architecture.json'))],
   ['order-replay.svg', sequence(read('order-replay.sequence.json'))],
   ['framework-layers.svg', layers()],
   ['dependency-policy.svg', dependencyPolicy()],
+  ['evaluation-evidence.svg', evaluationEvidence()],
+  ['executable-evaluation.svg', executableEvaluation()],
+  ['reviewer-calibration.svg', reviewerCalibration()],
 ];
 for (const [name, contents] of previews) {
   const target = new URL(name, directory);

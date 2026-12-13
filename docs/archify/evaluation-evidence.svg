@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 788" width="1290" height="788" role="img" aria-labelledby="title description" font-family="system-ui,Arial,sans-serif">
+<title id="title">Evaluation evidence map</title>
+<desc id="description">Different evaluation questions require different evidence; never pool unrelated denominators. Independently rendered static preview of the authored diagram data.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#65788f"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087c71"/></marker></defs>
+<rect x="0" y="0" width="1290" height="788" rx="0" fill="#f6f8fc" stroke="none"/>
+<text x="36" y="34" fill="#087c71" font-size="13" font-weight="700" text-anchor="start">QUALITY ENGINEERING LAB  /  v0.2.0</text>
+<text x="36" y="66" fill="#12263b" font-size="27" font-weight="700" text-anchor="start">Evaluation evidence map</text>
+<text x="36" y="89" fill="#52647b" font-size="14" font-weight="400" text-anchor="start">Different evaluation questions require different evidence; never pool unrelated denominators</text>
+<text x="36" y="123" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">OFFLINE EVIDENCE  ·  SEPARATE DENOMINATORS</text>
+<rect x="36" y="136" width="600" height="164" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="146" width="4" height="144" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="165" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">01  ·  Coordinator protocol</text>
+<text x="54" y="185" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/benchmark.ts · agents/coordinator.ts</text>
+<text x="54" y="211" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">15 scripted protocol cases: approvals, paths, grounded IDs,</text>
+<text x="54" y="230" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">one repair and refusal of unconfirmed/product failures.</text>
+<text x="54" y="249" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Measures: decision and guardrail behavior, not model intelligence.</text>
+<text x="54" y="268" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Trusted approval and validator hooks; no candidate code is run.</text>
+<rect x="650" y="136" width="603" height="164" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="146" width="4" height="144" rx="2" fill="#3866aa" stroke="none"/>
+<text x="668" y="165" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">02  ·  Grounded proposal comparison</text>
+<text x="668" y="185" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/compare.ts · evals/held-out.ts</text>
+<text x="668" y="211" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">3 synthetic tasks per arm: single pass vs role separation.</text>
+<text x="668" y="230" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Critical requirement links, invented IDs, ambiguity questions,</text>
+<text x="668" y="249" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">untrusted inputs, call counts, output bytes and elapsed time.</text>
+<text x="668" y="268" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Links and question presence are not executed behavior.</text>
+<rect x="36" y="315" width="600" height="164" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="325" width="4" height="144" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="344" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">03  ·  Static review controls</text>
+<text x="54" y="364" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/review-cases.ts · evals/review-score.ts</text>
+<text x="54" y="390" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">21 labeled snippets (8 clean, 13 expected-signal controls).</text>
+<text x="54" y="409" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">4 separate human-review controls; 4 trusted hook scenarios.</text>
+<text x="54" y="428" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">AST-only signals, false positives and missed findings.</text>
+<text x="54" y="447" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">No import, compile or execution of the proposal source.</text>
+<rect x="650" y="315" width="603" height="164" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="325" width="4" height="144" rx="2" fill="#087c71" stroke="none"/>
+<text x="668" y="344" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">04  ·  Executable test-plan evidence</text>
+<text x="668" y="364" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/executable-comparison.ts · execution-study.ts</text>
+<text x="668" y="390" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">3 tasks × 2 arms × 2 samples × 4 runs = 48 invocations.</text>
+<text x="668" y="409" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">36 known-good passes + 12 intended assertion detections.</text>
+<text x="668" y="428" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Correctness, precise defect detection, repeatability and cleanup.</text>
+<text x="668" y="447" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Real isolated synthetic Fastify/PostgreSQL lab; scripted plans.</text>
+<rect x="36" y="500" width="1217" height="72" rx="12" fill="#e5f4f0" stroke="none"/>
+<text x="54" y="527" fill="#087c71" font-size="17" font-weight="700" text-anchor="start">What is verified today</text>
+<text x="54" y="549" fill="#24364b" font-size="14" font-weight="400" text-anchor="start">The v0.2.0 evidence verifies deterministic controls and the fixture-driven harness, not general AI effectiveness.</text>
+<text x="36" y="605" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">FOLLOW-UP EVIDENCE  ·  NOT COLLECTED</text>
+<rect x="36" y="618" width="600" height="124" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="628" width="4" height="104" rx="2" fill="#b27623" stroke="none"/>
+<text x="54" y="647" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Independent human calibration</text>
+<text x="54" y="667" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/calibration.ts · docs/calibration.md</text>
+<text x="54" y="693" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Two independent blinded ratings; adjudication and agreement.</text>
+<text x="54" y="712" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Tooling tested; no actual human ratings collected.</text>
+<rect x="650" y="618" width="603" height="124" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="650" y="628" width="4" height="104" rx="2" fill="#b27623" stroke="none"/>
+<text x="668" y="647" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Live model comparison</text>
+<text x="668" y="667" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/live-executable-provider.ts · docs/live-evaluation.md</text>
+<text x="668" y="693" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Approved unseen tasks, exact model and matched limits.</text>
+<text x="668" y="712" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Adapter tested with fake transport; no live execution or spend.</text>
+<text x="36" y="768" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Static preview · Authored diagram data · Archify renderer not used · Illustrative, not measured performance</text>
+</svg>

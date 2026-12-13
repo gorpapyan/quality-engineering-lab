@@ -35,6 +35,28 @@ further constrain allowed edges. The contracts directory contains reference JSON
 
 ![Sequence showing a repeated order request with matching IDs, then independent SQL count](order-replay.svg)
 
+### Evaluation engineering
+
+![Evaluation evidence map with distinct benchmark denominators](evaluation-evidence.svg)
+
+The [evaluation guide](../../evals/README.md), [offline corpus](../offline-corpus.md) and
+[v0.2.0 evidence](../evidence/release-v0.2.0.md) distinguish protocol, grounded proposal,
+static review and actual runtime evidence. Their denominators are deliberately not pooled.
+
+![Executable evaluation architecture from requirement to independent score](executable-evaluation.svg)
+
+The [comparison implementation](../../evals/executable-comparison.ts), [strict plan schema](../../evals/executable-plan.ts),
+[trusted runner](../../scripts/run-executable-plan.ts), [scorer](../../evals/quality-score.ts) and
+[repeatability study](../../evals/execution-study.ts) demonstrate the evidence path. The role-separated
+executable arm is analyst/planner/reviewer, distinct from the five-role patch-proposal coordinator.
+The study's 48 invocations are scripted fixture evidence, not live-model performance.
+
+![Human calibration and optional live evaluation safeguarded workflows](reviewer-calibration.svg)
+
+The [calibration protocol](../calibration.md) and [live evaluation protocol](../live-evaluation.md)
+describe two separate follow-up evidence paths. Neither real independent human ratings nor
+live-model results have been collected, and the default CI remains offline-only.
+
 Regenerate with `npm run visuals:render` and check exact consistency with
 `npm run visuals:check`. The layouts are deliberately static and reviewable. The matrix automatically tracks the checked-in allowlist. Interactive
 Archify HTML is still pending review of the upstream bundle.
