@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 1055" width="1290" height="1055" role="img" aria-labelledby="title description" font-family="system-ui,Arial,sans-serif">
+<title id="title">Executable evaluation: from plan to evidence</title>
+<desc id="description">Scripted providers propose; the evaluator independently validates, chooses defects, executes and scores. Independently rendered static preview of the authored diagram data.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#65788f"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#087c71"/></marker></defs>
+<rect x="0" y="0" width="1290" height="1055" rx="0" fill="#f6f8fc" stroke="none"/>
+<text x="36" y="34" fill="#087c71" font-size="13" font-weight="700" text-anchor="start">QUALITY ENGINEERING LAB  /  v0.2.0</text>
+<text x="36" y="66" fill="#12263b" font-size="27" font-weight="700" text-anchor="start">Executable evaluation: from plan to evidence</text>
+<text x="36" y="89" fill="#52647b" font-size="14" font-weight="400" text-anchor="start">Scripted providers propose; the evaluator independently validates, chooses defects, executes and scores</text>
+<text x="36" y="123" fill="#52647b" font-size="12" font-weight="700" text-anchor="start">1  ·  SAME TASK AND LIMITS FOR BOTH ARMS</text>
+<rect x="36" y="136" width="775" height="118" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="146" width="4" height="98" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="165" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Provider-visible requirement</text>
+<text x="54" y="185" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">ORD-1 · PAY-1 · PAY-2</text>
+<text x="54" y="211" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Original order ID on replay, one payment effect, terminal failed status.</text>
+<text x="54" y="230" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Only requirement text/ID and stage context enter the provider request.</text>
+<rect x="827" y="136" width="426" height="118" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="827" y="146" width="4" height="98" rx="2" fill="#087c71" stroke="none"/>
+<text x="845" y="165" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Host-only rubric</text>
+<text x="845" y="185" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/executable-comparison.ts</text>
+<text x="845" y="211" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Expected steps, selected defect, failure ID.</text>
+<text x="845" y="230" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Public fixtures, not a genuinely blind holdout.</text>
+<polyline points="233,254 233,273" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="618,254 618,273" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="1253,195 1275,195 1275,450 1253,450" fill="none" stroke="#087c71" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#green)"/>
+<rect x="36" y="274" width="395" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="284" width="4" height="84" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="303" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">A  ·  Single pass</text>
+<text x="54" y="323" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">baseline</text>
+<text x="54" y="349" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">One call → bounded JSON plan</text>
+<rect x="447" y="274" width="806" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="447" y="284" width="4" height="84" rx="2" fill="#3866aa" stroke="none"/>
+<text x="465" y="303" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">B  ·  Role-separated</text>
+<text x="465" y="323" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">analyst → planner → reviewer</text>
+<text x="465" y="349" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Grounded analysis → plan → host validation → reviewer acceptance</text>
+<polyline points="233,378 233,393 644,393 644,407" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<polyline points="850,378 850,393 660,393 660,407" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="408" width="1217" height="114" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="418" width="4" height="94" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="437" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">2  ·  Trusted candidate admission</text>
+<text x="54" y="457" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/executable-plan.ts · evals/executable-comparison.ts</text>
+<text x="54" y="483" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Strict 2–16 typed steps; legal action order, current snapshot, meaningful assertion and required rubric subsequence.</text>
+<text x="54" y="502" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Role-separated plan is validated before its review. Invalid or rejected candidates remain failed rows.</text>
+<polyline points="644,522 644,541" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="542" width="1217" height="114" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="552" width="4" height="94" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="571" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">3  ·  Fixed Playwright interpreter, four fresh labs per accepted task/arm</text>
+<text x="54" y="591" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">scripts/run-executable-plan.ts · tests/evaluation</text>
+<text x="54" y="617" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Credential-free child process; loopback only, bounded time/report/plan; no arbitrary code, shell or target selection.</text>
+<text x="54" y="636" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Exactly one trusted test result and a zero-residual-row cleanup audit per run; evaluator selects fault variant.</text>
+<polyline points="644,656 644,675" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="676" width="292" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="686" width="4" height="84" rx="2" fill="#3866aa" stroke="none"/>
+<text x="54" y="705" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Known-good #1</text>
+<text x="54" y="725" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Correctness</text>
+<text x="54" y="751" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Must pass</text>
+<rect x="344" y="676" width="292" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="344" y="686" width="4" height="84" rx="2" fill="#3866aa" stroke="none"/>
+<text x="362" y="705" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Known-good #2</text>
+<text x="362" y="725" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Repeatability</text>
+<text x="362" y="751" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Must pass</text>
+<rect x="652" y="676" width="292" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="652" y="686" width="4" height="84" rx="2" fill="#3866aa" stroke="none"/>
+<text x="670" y="705" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Known-good #3</text>
+<text x="670" y="725" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Repeatability</text>
+<text x="670" y="751" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Must pass</text>
+<rect x="960" y="676" width="293" height="104" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="960" y="686" width="4" height="84" rx="2" fill="#b27623" stroke="none"/>
+<text x="978" y="705" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">Seeded defect</text>
+<text x="978" y="725" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">Sensitivity</text>
+<text x="978" y="751" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Must fail at exact marker</text>
+<polyline points="644,780 644,797" fill="none" stroke="#65788f" stroke-width="2"  marker-end="url(#arrow)"/>
+<rect x="36" y="798" width="1217" height="114" rx="12" fill="#fff" stroke="#ccd7e5"/>
+<rect x="36" y="808" width="4" height="94" rx="2" fill="#087c71" stroke="none"/>
+<text x="54" y="827" fill="#12263b" font-size="17" font-weight="700" text-anchor="start">4  ·  Independent scorer and complete results</text>
+<text x="54" y="847" fill="#52647b" font-size="12" font-weight="600" text-anchor="start">evals/quality-score.ts · evals/execution-study.ts</text>
+<text x="54" y="873" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Accepted = correct baseline AND precise defect failure AND both repetitions pass. Crashes, skips, timeouts and wrong failures never earn credit.</text>
+<text x="54" y="892" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">Keep all attempted tasks, rejected plans and infrastructure errors in the denominator. Record observed runs and sample variance.</text>
+<rect x="36" y="934" width="1217" height="83" rx="12" fill="#e5f4f0" stroke="none"/>
+<text x="54" y="961" fill="#087c71" font-size="17" font-weight="700" text-anchor="start">48 actual runs in the v0.2.0 offline study</text>
+<text x="54" y="985" fill="#24364b" font-size="14" font-weight="400" text-anchor="start">3 tasks × 2 arms × 2 samples × 4 labs  =  36 successful known-good runs + 12 precise fault detections.</text>
+<text x="54" y="1005" fill="#24364b" font-size="13" font-weight="400" text-anchor="start">0 external model calls · $0 model API spend · does not establish superiority of either arm.</text>
+<text x="36" y="1035" fill="#52647b" font-size="12" font-weight="400" text-anchor="start">Static preview · Authored diagram data · Archify renderer not used · Illustrative, not measured performance</text>
+</svg>
