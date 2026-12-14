@@ -1,6 +1,24 @@
 # Verification evidence
 
-## Verified mainline snapshot (PR #16)
+## Verified mainline snapshot (PR #21)
+
+Main commit [`9c2aa17`](https://github.com/gorpapyan/quality-engineering-lab/commit/9c2aa17cea436ea1cff373005471a141cdfe31f0)
+contains the evaluation diagrams and exactly matches the reviewed candidate tree. The
+[main quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49107681999)
+passed 134 framework, 52 agent, and 42 first-attempt integration checks (228 total). It reconciled
+all 42 integration identities, found all 20 registered risks, detected all eight controlled defects
+at their intended assertions, and verified all seven static SVGs. Independent SQL cleanup found
+zero test-owned rows; tracked-source and reachable-history credential scans reported no findings.
+
+The [offline candidate run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49085616774)
+used the identical tree: 48 scripted invocations, 36 known-good passes and 12 precise controlled
+faults, with no live model calls or charges. The browser job was skipped on the diagram-only change.
+The [v0.2.0 browser run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49024030240)
+remains the source for the 39 compatibility checks, including emulated mobile browsers, not native
+mobile apps. No independent human calibration, live-model effectiveness, or production deployment
+is claimed. [View the diagrams](archify/README.md).
+
+## Historical verified mainline snapshot (PR #16)
 
 The December 12, 2026 UTC main commit `314030096288b3fafb157f0be026d0f37fba4348` exactly
 matched reviewed head `19bf8b2bf3b7c2c2338197eefcc6a932a6e680ff`. The

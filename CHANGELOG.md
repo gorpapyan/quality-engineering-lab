@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-No unreleased changes.
+- Add seven directly viewable GitHub diagrams covering framework layers, dependency boundaries,
+  runtime, order replay, evaluation evidence, executable evaluation and blinded human review.
+- Add repository-owned diagram validation and exact regeneration checks in CI. No interactive
+  Archify runtime, framework API changes, or live model calls.
+- Clarify the reviewer walkthrough and separate latest mainline evidence from published release
+  evidence.
 
 ## 0.2.0
 
