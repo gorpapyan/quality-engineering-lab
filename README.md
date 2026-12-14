@@ -17,8 +17,8 @@ Start with the five-minute walkthrough. It follows a checkout retry that returns
 order ID but creates extra database rows. Then open the architecture and evaluation diagrams to
 see how the independent assertion and controlled-defect runner fit together.
 
-The latest published release is [v0.2.0](https://github.com/gorpapyan/quality-engineering-lab/releases/tag/v0.2.0).
-The diagrams below are on `main` and are not included in that tag.
+v0.2.1 adds the diagrams shown below. They are not part of the earlier
+[v0.2.0 release](https://github.com/gorpapyan/quality-engineering-lab/releases/tag/v0.2.0).
 
 ## Why this framework
 

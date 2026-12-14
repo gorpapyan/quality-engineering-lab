@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - Add seven directly viewable GitHub diagrams covering framework layers, dependency boundaries,
   runtime, order replay, evaluation evidence, executable evaluation and blinded human review.
