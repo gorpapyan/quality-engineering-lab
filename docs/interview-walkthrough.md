@@ -16,7 +16,7 @@ npm test -- --project=api --grep 'ORD-1 repeated order replay'
 
 Open the [order spec](../tests/api/orders.spec.ts), the
 [controlled defect registry](../contracts/business-risks.json), and the
-[verified GitHub Actions run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49022518817)
+[verified GitHub Actions run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/49107681999)
 in advance. If the local environment is unavailable, show the hosted evidence instead.
 
 ## 0:00–0:40 | Set the scene
@@ -61,7 +61,7 @@ the UI test proves the customer can recover from a lost response without creatin
 
 ## 3:00–4:10 | Explain the AI boundary
 
-Open the [declarative plan](../evals/executable-plan.ts) and
+Open the [evaluation diagrams](archify/README.md#evaluation-engineering), [declarative plan](../evals/executable-plan.ts) and
 [trusted executor](../scripts/run-executable-plan.ts).
 
 > Agents can propose test plans, but they don't get to run arbitrary code or choose the target.

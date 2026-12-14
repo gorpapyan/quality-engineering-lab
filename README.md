@@ -13,8 +13,12 @@ a controlled payment simulator. It demonstrates architecture and evidence, not p
 | [Verified execution evidence](docs/verification.md)                | Exact measured results, links to hosted CI and limitations                                        |
 | [Runbook and reliability reporting](docs/runbook.md)               | Reproduction, triage, first-attempt and retry evidence                                            |
 
-Start with the payment assertion and the CI inventory gate. Both show why the quality
-architecture exists, not simply how many tests it contains.
+Start with the five-minute walkthrough. It follows a checkout retry that returns the original
+order ID but creates extra database rows. Then open the architecture and evaluation diagrams to
+see how the independent assertion and controlled-defect runner fit together.
+
+The latest published release is [v0.2.0](https://github.com/gorpapyan/quality-engineering-lab/releases/tag/v0.2.0).
+The diagrams below are on `main` and are not included in that tag.
 
 ## Why this framework
 
@@ -27,7 +31,7 @@ architecture exists, not simply how many tests it contains.
 
 For a code-level explanation of patterns and tradeoffs, see [design patterns](docs/design-patterns.md).
 The initial [v0.1.0 evidence pack](docs/evidence/release-v0.1.0.md) remains unchanged.
-The [v0.2.0 candidate evidence](docs/evidence/release-v0.2.0.md) describes its verified implementation baseline and the release gates.
+The [v0.2.0 verification record](docs/evidence/release-v0.2.0.md) describes its verified implementation baseline and the release gates.
 The latest verified mainline snapshot is recorded in [verification evidence](docs/verification.md).
 [Framework layers, dependency boundaries, runtime and order-replay visuals](docs/archify/README.md) document the public implementation;
 GitHub displays the static previews directly and the test runner does not depend on Archify.
@@ -135,7 +139,7 @@ The example domain is a placeholder, not a deployed environment. Local fixture/p
 
 ## Versioning and contribution
 
-See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [v0.2.0 candidate evidence](docs/evidence/release-v0.2.0.md) for the checked implementation and remaining release decisions; the [initial readiness review](docs/release-readiness.md) is historical. The project remains a pre-1.0 reference lab; no production deployment or npm package publication is implied.
+See the [interface and release policy](docs/versioning.md), [contribution guidance](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md). See the [v0.2.0 verification record](docs/evidence/release-v0.2.0.md) for the checked implementation and remaining release decisions; the [initial readiness review](docs/release-readiness.md) is historical. The project remains a pre-1.0 reference lab; no production deployment or npm package publication is implied.
 
 ## License
 
