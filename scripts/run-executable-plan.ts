@@ -7,11 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
-import {
-  parseDeclarativePlan,
-  type DeclarativePlan,
-  type DefectName,
-} from '../evals/executable-plan.js';
+import { parseDeclarativePlan } from '../evals/executable-plan.js';
 import type { Outcome } from '../evals/quality-score.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -71,14 +67,16 @@ function collectSpecs(suites: unknown[]): Spec[] {
   });
 }
 
-function hasExternalConfiguration(): boolean {
-  const env = process.env;
+function hasConflictingConfiguration(env: Readonly<NodeJS.ProcessEnv>): boolean {
   if (
     (env.QE_EXTERNAL !== undefined && env.QE_EXTERNAL !== '0') ||
     env.DATABASE_URL !== undefined ||
     env.QE_VERIFY_DB_URL !== undefined ||
     env.QE_DISPOSABLE_DATABASE !== undefined ||
-    env.QE_STAGING_MODE !== undefined
+    env.QE_STAGING_MODE !== undefined ||
+    env.QE_EVAL_MODE !== undefined ||
+    env.QE_EVAL_PLAN !== undefined ||
+    env.QE_DEFECT !== undefined
   ) {
     return true;
   }
@@ -236,14 +234,14 @@ async function classify(result: ProcessResult, path: string): Promise<Outcome> {
   return { status: 'skipped' };
 }
 
-export function canRunDeclarativeLab(): boolean {
-  return process.platform !== 'win32' && !hasExternalConfiguration();
+export function canRunDeclarativeLab(env: Readonly<NodeJS.ProcessEnv> = process.env): boolean {
+  return process.platform !== 'win32' && !hasConflictingConfiguration(env);
 }
 
 /** Execute a validated, data-only plan in a fresh trusted local lab. */
 export async function runDeclarativePlan(
-  plan: DeclarativePlan,
-  defect: DefectName | undefined,
+  plan: unknown,
+  defect: unknown,
   signal: AbortSignal,
 ): Promise<Outcome> {
   if (signal.aborted || !canRunDeclarativeLab()) {
@@ -254,7 +252,9 @@ export async function runDeclarativePlan(
     const json = JSON.stringify(parseDeclarativePlan(plan));
     if (Buffer.byteLength(json, 'utf8') > PLAN_BYTES) return { status: 'skipped' };
     const mode = defect === undefined ? '' : defectSchema.parse(defect);
+    if (signal.aborted) return { status: 'skipped' };
     const port = await reserveLoopbackPort();
+    if (signal.aborted) return { status: 'skipped' };
     directory = await mkdtemp(join(tmpdir(), 'qe-exec-plan-'));
     const path = join(directory, 'result.json');
     const result = await runChild(

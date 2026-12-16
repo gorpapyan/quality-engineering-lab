@@ -77,6 +77,22 @@ export default tseslint.config(
       'playwright/no-wait-for-navigation': 'error',
     },
   },
+  {
+    // Agent protocol code is pure; capabilities belong to the trusted host.
+    files: ['agents/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        'fetch',
+        'WebSocket',
+        'EventSource',
+        'XMLHttpRequest',
+        'process',
+        'globalThis',
+        'global',
+      ],
+    },
+  },
   pageObjectLint,
   frameworkJsdoc,
   conventions,

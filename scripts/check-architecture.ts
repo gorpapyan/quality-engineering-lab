@@ -131,7 +131,12 @@ export function inspectModuleSource(
   const display = (file: string): string => relative(projectRoot, file).split(sep).join('/');
   const from = display(source.fileName);
   function add(specifier: string): void {
-    if (isBuiltin(specifier)) return;
+    if (isBuiltin(specifier)) {
+      if (area(from) === 'agents' && specifier !== 'node:crypto' && specifier !== 'crypto') {
+        problems.push(`Forbidden agent builtin: ${from} -> ${specifier}`);
+      }
+      return;
+    }
     const resolved = ts.resolveModuleName(
       specifier,
       source.fileName,
@@ -151,8 +156,12 @@ export function inspectModuleSource(
       return;
     }
     const path = display(target);
-    if (resolved.isExternalLibraryImport && !specifier.startsWith('.') && !isAbsolute(specifier))
+    if (resolved.isExternalLibraryImport && !specifier.startsWith('.') && !isAbsolute(specifier)) {
+      if (area(from) === 'agents' && specifier !== 'zod') {
+        problems.push(`Forbidden agent package: ${from} -> ${specifier}`);
+      }
       return;
+    }
     if (path.startsWith('contracts/') && target.endsWith('.json')) {
       edges.push({ from, to: path });
       return;

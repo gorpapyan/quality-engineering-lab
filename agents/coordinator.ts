@@ -1,5 +1,19 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+
+import {
+  approvalDigest,
+  artifactDigest,
+  maxResponseBytes,
+  permitsHostAction,
+  permitsProposal,
+  permitsProviderRole,
+  permitsTransition,
+  resolveBudget,
+} from './guardrails/coordinator-policy.ts';
+import type { BudgetOptions, Stage } from './guardrails/coordinator-policy.ts';
+
+export { isAllowedProposalPath } from './guardrails/coordinator-policy.ts';
 
 const note = z.string().trim().min(1).max(500);
 const riskId = z.string().regex(/^R-[1-9]\d*$/);
@@ -40,17 +54,6 @@ const schemas = {
 export type Role = keyof typeof schemas;
 export type Proposal = z.infer<typeof proposalSchema>;
 type Evidence = { id: string; message: string };
-type Stage =
-  | 'plan'
-  | 'plan-approval'
-  | 'propose'
-  | 'validate'
-  | 'investigate'
-  | 'repair'
-  | 'review'
-  | 'merge-approval'
-  | 'done'
-  | 'stopped';
 type Input = { requirements: Array<{ id: string; text: string }>; existingEvidence?: Evidence[] };
 export type AgentRequest = { role: Role; data: Readonly<Record<string, unknown>> };
 export interface Provider {
@@ -79,34 +82,6 @@ type Result =
   | { status: 'approved-proposal'; proposal: Proposal; audit: AuditEvent[] }
   | { status: 'stopped'; reason: string; audit: AuditEvent[] };
 
-const transitions: Record<Stage, readonly Stage[]> = {
-  plan: ['plan-approval'],
-  'plan-approval': ['propose'],
-  propose: ['validate'],
-  validate: ['review', 'investigate'],
-  investigate: ['repair'],
-  repair: ['validate'],
-  review: ['merge-approval'],
-  'merge-approval': ['done'],
-  done: [],
-  stopped: [],
-};
-
-const digest = (value: unknown): string =>
-  createHash('sha256').update(JSON.stringify(value)).digest('hex');
-
-export const isAllowedProposalPath = (path: string, role: 'engineer' | 'maintainer'): boolean => {
-  if (
-    !/^[a-z0-9][a-z0-9./-]*$/.test(path) ||
-    path.split('/').some((part) => !part || part.startsWith('.'))
-  )
-    return false;
-  if (/^tests\/(api|ui|journeys)\/[a-z0-9./-]+\.spec\.ts$/.test(path)) return true;
-  return role === 'engineer'
-    ? /^src\/fixtures\/[a-z0-9./-]+\.fixture\.ts$/.test(path)
-    : /^src\/(core|fixtures|data)\/[a-z0-9./-]+\.ts$/.test(path);
-};
-
 const inputs = z.strictObject({
   requirements: z
     .array(z.strictObject({ id: requirementId, text: z.string().min(1).max(2500) }))
@@ -134,16 +109,19 @@ export async function coordinate(
   input: Input,
   provider: Provider,
   hooks: Hooks,
-  options: { timeoutMs?: number; maxCalls?: number; maxTotalOutputBytes?: number } = {},
+  options: BudgetOptions = {},
 ): Promise<Result> {
   const runId = randomUUID();
   const audit: AuditEvent[] = [{ stage: 'plan', event: 'enter' }];
   let stage: Stage = 'plan';
   let calls = 0;
   let outputBytes = 0;
-  const timeoutMs = Math.min(options.timeoutMs ?? 25_000, 60_000);
-  const maxCalls = Math.min(options.maxCalls ?? 5, 5);
-  const maxTotalOutputBytes = Math.min(options.maxTotalOutputBytes ?? 192_000, 192_000);
+  const budget = resolveBudget(options);
+  if (!budget) {
+    audit.push({ stage, event: 'blocked' });
+    return { status: 'stopped', reason: 'invalid-workflow-budget', audit };
+  }
+  const { timeoutMs, maxCalls, maxTotalOutputBytes } = budget;
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -153,7 +131,7 @@ export async function coordinate(
     }, timeoutMs);
   });
   const advance = (next: Stage): void => {
-    if (!transitions[stage].includes(next)) throw new Error('illegal-transition');
+    if (!permitsTransition(stage, next)) throw new Error('illegal-transition');
     stage = next;
     audit.push({ stage, event: 'enter' });
   };
@@ -167,6 +145,7 @@ export async function coordinate(
     schema: z.ZodType<T>,
     data: AgentRequest['data'],
   ): Promise<T> => {
+    if (!permitsProviderRole(stage, role)) throw new Error('unauthorized-provider-role');
     if (++calls > maxCalls) throw new Error('call-budget-exceeded');
     audit.push({ stage, event: 'provider-request', role, call: calls });
     try {
@@ -176,7 +155,7 @@ export async function coordinate(
       ]);
       const rawBytes = Buffer.byteLength(JSON.stringify(raw) ?? '', 'utf8');
       outputBytes += rawBytes;
-      if (rawBytes > 96_000 || outputBytes > maxTotalOutputBytes)
+      if (rawBytes > maxResponseBytes || outputBytes > maxTotalOutputBytes)
         throw new Error('output-budget-exceeded');
       const parsed = schema.safeParse(raw);
       if (!parsed.success) throw new Error('invalid-agent-output');
@@ -188,7 +167,8 @@ export async function coordinate(
     }
   };
   const approved = async (step: 'plan' | 'merge', artifact: unknown): Promise<boolean> => {
-    const hash = digest({ runId, step, artifact });
+    if (!permitsHostAction(stage, `approve-${step}`)) throw new Error('unauthorized-host-action');
+    const hash = approvalDigest(runId, step, artifact);
     const response = approval.safeParse(
       await Promise.race([
         hooks.approve(
@@ -201,8 +181,6 @@ export async function coordinate(
     return response.success && response.data.approved && response.data.digest === hash;
   };
   try {
-    if ([timeoutMs, maxCalls, maxTotalOutputBytes].some((n) => !Number.isSafeInteger(n) || n < 1))
-      return stop('invalid-workflow-budget');
     const context = inputs.parse(input);
     const requirementSet = new Set(context.requirements.map((requirement) => requirement.id));
     if (requirementSet.size !== context.requirements.length)
@@ -220,19 +198,17 @@ export async function coordinate(
     advance('plan-approval');
     if (!(await approved('plan', proposedPlan))) return stop('plan-not-approved');
     advance('propose');
-    const checkProposal = (candidate: Proposal, role: 'engineer' | 'maintainer'): boolean =>
-      candidate.edits.every((edit) => isAllowedProposalPath(edit.path, role)) &&
-      new Set(candidate.edits.map((edit) => edit.path)).size === candidate.edits.length &&
-      new Set(candidate.riskIds).size === candidate.riskIds.length &&
-      candidate.riskIds.every((id) => ids.has(id));
     let candidate = await invoke('engineer', schemas.engineer, { plan: proposedPlan });
-    if (!checkProposal(candidate, 'engineer')) return stop('forbidden-proposal');
-    audit.push({ stage, event: 'proposal', digest: digest(candidate) });
+    if (!permitsProposal(candidate, 'engineer', ids)) return stop('forbidden-proposal');
+    audit.push({ stage, event: 'proposal', digest: artifactDigest(candidate) });
     advance('validate');
-    const validate = async (artifact: Proposal): Promise<GateResult> =>
-      gateResult.parse(
+    const validate = async (artifact: Proposal): Promise<GateResult> => {
+      if (!permitsHostAction(stage, 'validate-proposal'))
+        throw new Error('unauthorized-host-action');
+      return gateResult.parse(
         await Promise.race([hooks.validate(structuredClone(artifact), abort.signal), timeout]),
       );
+    };
     let gate = await validate(candidate);
     if (gate.status === 'fail') {
       advance('investigate');
@@ -259,8 +235,8 @@ export async function coordinate(
         finding,
         plan: proposedPlan,
       });
-      if (!checkProposal(candidate, 'maintainer')) return stop('forbidden-proposal');
-      audit.push({ stage, event: 'proposal', digest: digest(candidate) });
+      if (!permitsProposal(candidate, 'maintainer', ids)) return stop('forbidden-proposal');
+      audit.push({ stage, event: 'proposal', digest: artifactDigest(candidate) });
       advance('validate');
       gate = await validate(candidate);
       if (gate.status === 'fail') return stop('repair-did-not-pass');
@@ -283,6 +259,8 @@ export async function coordinate(
       'call-budget-exceeded',
       'output-budget-exceeded',
       'invalid-agent-output',
+      'unauthorized-provider-role',
+      'unauthorized-host-action',
     ];
     return stop(
       error instanceof Error && safeErrors.includes(error.message)
