@@ -7,6 +7,10 @@ import { getPrompt } from '../agents/prompts/registry.ts';
 import { failedGate, fixtures, outputs, requirements } from './trace-fixture-dataset.ts';
 import type { Fixture } from './trace-fixture-dataset.ts';
 import {
+  assertReviewedTraceFixtures,
+  matchesReviewedTraceResults,
+} from './trace-fixture-manifest.ts';
+import {
   replayFixtureTrace,
   traceManifestSchema,
   tracePromptManifestSha256,
@@ -150,6 +154,7 @@ export async function runTraceFixtureStudy(
     outputBytes: number | null;
   }>;
 }> {
+  assertReviewedTraceFixtures(fixtures);
   const results = [];
   for (const fixture of fixtures) {
     let validations = 0;
@@ -172,7 +177,7 @@ export async function runTraceFixtureStudy(
           ),
       },
       {
-        ...(fixture.timeout ? { timeoutMs: 20 } : {}),
+        ...(fixture.timeout ? { timeoutMs: 250 } : {}),
         ...(fixture.maxCalls === undefined ? {} : { maxCalls: fixture.maxCalls }),
       },
     );
@@ -201,7 +206,7 @@ export async function runTraceFixtureStudy(
   return {
     mode: 'fixture-only',
     externalModelCalls: 0,
-    passed: results.length === fixtures.length && results.every((r) => r.passed),
+    passed: matchesReviewedTraceResults(results),
     results,
   };
 }

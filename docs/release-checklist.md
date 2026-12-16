@@ -40,11 +40,18 @@ up-to-date branch; prohibit force pushes and deletion. Keep bypass permissions n
 do not add an independent approval count that would make a solo-maintained repository
 impossible to update. Automated review is valuable but not a substitute for owner review.
 
-The official browser workflow is intentionally scheduled/manual, and the offline agent
-workflow has path filters. Do not select conditional checks as unconditional required
-statuses without making those workflows run on every relevant PR first. The owner approved the [active ruleset](https://github.com/gorpapyan/quality-engineering-lab/settings/rules/29380712)
-on December 12, 2026 UTC. Saved configuration was verified: default branch, no bypass list,
-required PR and current-base checks, exact five GitHub Actions job names; force pushes and
-deletion blocked. Zero mandatory third-party approvals support the solo-maintainer workflow.
-This rule does not require conditional browser or offline status contexts; review them on
-the exact relevant candidate before release.
+The owner approved the [active ruleset](https://github.com/gorpapyan/quality-engineering-lab/settings/rules/29380712)
+on December 12, 2026 UTC. The previously verified configuration requires a PR and a current
+base, blocks force pushes and deletion, and requires the five quality job contexts above.
+Zero mandatory third-party approvals support the solo-maintainer workflow.
+
+The offline agent workflow runs for every PR, main push and manual dispatch. Its
+`evaluation-gates` job succeeds only when both offline evaluation jobs report success. It is
+**not yet required by the ruleset**. After observing a successful `evaluation-gates` on a PR
+and obtaining owner approval, add that exact GitHub Actions check context to the ruleset.
+Verify that a failed or missing aggregate blocks merge and that a healthy PR, including a
+docs-only PR, receives a successful context. Until then, confirm both offline evaluation
+jobs and the aggregate on the exact candidate before merging or releasing.
+
+The scheduled/manual browser compatibility job remains intentionally optional for PRs;
+do not add its conditional context to the unconditional ruleset.

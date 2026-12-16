@@ -2,24 +2,8 @@ name: Offline agent protocol evaluations
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - 'agents/**'
-      - 'evals/**'
-      - 'tests/agents/**'
-      - 'tests/evaluation/**'
-      - 'scripts/run-executable*.ts'
-      - 'scripts/run-offline-study.ts'
-      - 'scripts/run-trace-replay.ts'
-      - 'scripts/calibration.ts'
-      - 'scripts/check-prompt-changes.ts'
-      - 'scripts/run-playwright.ts'
-      - 'scripts/playwright-environment.ts'
-      - 'playwright.config.ts'
-      - 'apps/**'
-      - 'infra/**'
-      - 'src/**'
-      - 'package*.json'
-      - '.github/workflows/agent-evals.yml'
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -30,6 +14,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.24.0'
@@ -42,6 +27,11 @@ jobs:
           QE_EXPECT_INTEGRATION_LAB: '1'
         run: npm test -- --project=agents --project=api tests/agents/runner-boundary.spec.ts --workers=1
       - run: npm run eval:compare
+      - name: Compare the trace fixture manifest with the reviewed PR base
+        if: github.event_name == 'pull_request'
+        env:
+          REVIEWED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node --import tsx scripts/check-trace-fixture-manifest.ts "$REVIEWED_BASE"
       - run: npm run eval:replay
   executable-evaluation:
     runs-on: ubuntu-latest
@@ -56,3 +46,19 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run eval:study -- --repeat 2
+  evaluation-gates:
+    if: ${{ always() }}
+    needs: [offline-evaluation, executable-evaluation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both offline evaluation jobs to succeed
+        shell: bash
+        env:
+          OFFLINE_RESULT: ${{ needs.offline-evaluation.result }}
+          EXECUTABLE_RESULT: ${{ needs.executable-evaluation.result }}
+        run: |
+          if [[ "${OFFLINE_RESULT:-}" != success || "${EXECUTABLE_RESULT:-}" != success ]]; then
+            echo "Required offline evaluation evidence is incomplete or failed."
+            exit 1
+          fi

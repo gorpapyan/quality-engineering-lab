@@ -34,7 +34,11 @@ try {
       'package-lock.json',
       'scripts/run-trace-replay.ts',
     ]),
-    combine(['evals/trace-fixture-study.ts', 'evals/trace-replay.ts']),
+    combine([
+      'evals/trace-fixture-manifest.ts',
+      'evals/trace-fixture-study.ts',
+      'evals/trace-replay.ts',
+    ]),
   );
   const report = await runTraceFixtureStudy(manifest);
   const sourceUnchanged = clean() && source() === revision;
