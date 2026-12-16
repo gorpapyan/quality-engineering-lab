@@ -71,7 +71,7 @@ function saveAttempt(value) {
 }
 
 function showOrder(order) {
-  saveAttempt({ ...attempt, orderId: order.id });
+  saveAttempt({ ...attempt, phase: 'confirmed', orderId: order.id });
   byId('order-id').textContent = order.id;
   byId('order-total').textContent = currency.format(order.priceInCents / 100);
   byId('order-status').textContent = order.status;
@@ -98,7 +98,7 @@ async function fetchOrder(action, auth) {
   }
 }
 
-async function requestOrder(action) {
+async function requestOrder(action, firstDispatch = false) {
   if (busy || !attempt) return;
   showError('');
   setBusy(true);
@@ -107,8 +107,11 @@ async function requestOrder(action) {
   try {
     const response = await fetchOrder(action, auth);
     if (!response.ok) {
-      const body = await response.json();
-      throw new Error(body.message || 'Order request failed');
+      const definiteRejection = action === 'place' && firstDispatch &&
+        (response.status === 400 || response.status === 403);
+      const body = await response.json().catch(() => null);
+      if (definiteRejection) resetAttempt();
+      throw new Error(body?.message || 'Order request failed');
     }
     showOrder(await response.json());
   } catch (cause) {
@@ -124,6 +127,12 @@ function startCheckout() {
   summary.hidden = true;
 }
 
+function resetAttempt() {
+  attempt = undefined;
+  sessionStorage.removeItem(attemptKey);
+  startCheckout();
+}
+
 loginForm.addEventListener('submit', (event) => {
   event.preventDefault();
   sessionStorage.removeItem(attemptKey);
@@ -135,18 +144,18 @@ loginForm.addEventListener('submit', (event) => {
 checkoutForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (busy || attempt) return;
-  saveAttempt({ productId: byId('product-id').value.trim(), key: crypto.randomUUID() });
+  // Persist the unresolved key before dispatch. Reload or retry cannot prove that
+  // an earlier response was never committed, even if a subsequent attempt returns 4xx.
+  saveAttempt({ productId: byId('product-id').value.trim(), key: crypto.randomUUID(), phase: 'unresolved' });
   checkoutForm.hidden = true;
   panel.hidden = false;
-  void requestOrder('place');
+  void requestOrder('place', true);
 });
 retryButton.addEventListener('click', () => void requestOrder('place'));
 refreshButton.addEventListener('click', () => void requestOrder('refresh'));
 newButton.addEventListener('click', () => {
-  attempt = undefined;
-  sessionStorage.removeItem(attemptKey);
+  resetAttempt();
   showError('');
-  startCheckout();
 });
 if (sessionStorage.getItem(tokenKey)) {
   loginForm.hidden = true;

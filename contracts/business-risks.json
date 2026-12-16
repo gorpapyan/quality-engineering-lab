@@ -275,6 +275,32 @@
           "minTests": 1
         }
       ]
+    },
+    {
+      "id": "CAT-3",
+      "statement": "Merchant price changes target only the latest successfully loaded product, including rejected lookups",
+      "oracle": "Invalid or unavailable lookup hides the stale editor, independent API read confirms prior owned price unchanged, and explicit reselection permits a valid persisted update",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/catalog.spec.ts",
+          "minTests": 3
+        }
+      ]
+    },
+    {
+      "id": "PAY-7",
+      "statement": "A first definitive checkout rejection permits correction without duplicate orders, while ambiguous attempts retain their original retry identity",
+      "oracle": "Actual malformed and unavailable product responses leave no owned order, correction and valid checkout create exactly one order, and existing lost-response recovery preserves the original key after reload",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "ui",
+          "file": "ui/checkout-recovery.spec.ts",
+          "minTests": 2
+        }
+      ]
     }
   ],
   "defects": [
