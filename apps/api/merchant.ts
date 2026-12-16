@@ -20,7 +20,7 @@ export const merchantHtml = `<!doctype html>
     <p>Current price: <output data-testid="product-price" id="product-price"></output></p>
     <label for="price">Price in cents</label>
     <input id="price" type="number" step="any" required>
-    <button type="submit">Save price</button>
+    <button id="save-price" type="submit" disabled>Save price</button>
   </form>
   <p role="alert" id="error" hidden></p>
 </main>
@@ -36,12 +36,26 @@ const priceForm = document.getElementById('price-form');
 const merchantToken = document.getElementById('merchant-token');
 const productId = document.getElementById('product-id');
 const price = document.getElementById('price');
+const savePrice = document.getElementById('save-price');
 const displayedPrice = document.getElementById('product-price');
 const error = document.getElementById('error');
 const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const productKey = 'demo.productId';
 const tokenKey = 'demo.merchantToken';
 let currentProduct;
+let selectionVersion = 0;
+
+function invalidateSelection() {
+  selectionVersion += 1;
+  currentProduct = undefined;
+  priceForm.hidden = true;
+  savePrice.disabled = true;
+  productForm.removeAttribute('aria-busy');
+  priceForm.removeAttribute('aria-busy');
+  sessionStorage.removeItem(productKey);
+  showError('');
+  return selectionVersion;
+}
 
 function showError(message) {
   error.textContent = message;
@@ -53,6 +67,7 @@ function showProduct(product) {
   price.value = String(product.priceInCents);
   displayedPrice.textContent = amount.format(product.priceInCents / 100);
   priceForm.hidden = false;
+  savePrice.disabled = false;
 }
 
 async function request(id, method = 'GET', data) {
@@ -71,37 +86,57 @@ async function request(id, method = 'GET', data) {
 }
 
 async function loadProduct(id) {
-  showError('');
+  const version = invalidateSelection();
+  productForm.setAttribute('aria-busy', 'true');
   try {
     const product = await request(id);
+    if (version !== selectionVersion) return;
+    if (product.id !== id) throw new Error('Catalog returned a different product');
     sessionStorage.setItem(productKey, product.id);
     showProduct(product);
   } catch (cause) {
-    showError(cause instanceof Error ? cause.message : 'Catalog request failed');
+    if (version === selectionVersion)
+      showError(cause instanceof Error ? cause.message : 'Catalog request failed');
+  } finally {
+    if (version === selectionVersion) productForm.removeAttribute('aria-busy');
   }
 }
 
 loginForm.addEventListener('submit', (event) => {
   event.preventDefault();
   sessionStorage.setItem(tokenKey, merchantToken.value);
-  sessionStorage.removeItem(productKey);
+  invalidateSelection();
   merchantToken.value = '';
   priceForm.hidden = true;
   productForm.hidden = false;
   loginForm.hidden = true;
 });
+productId.addEventListener('input', invalidateSelection);
 productForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  void loadProduct(productId.value.trim());
+  void loadProduct(productId.value.trim().toLowerCase());
 });
 priceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const id = currentProduct;
+  if (!id || savePrice.disabled || productId.value.trim().toLowerCase() !== id) return;
+  const version = selectionVersion;
+  savePrice.disabled = true;
+  priceForm.setAttribute('aria-busy', 'true');
   showError('');
   try {
-    const updated = await request(currentProduct, 'PATCH', { priceInCents: Number(price.value) });
+    const updated = await request(id, 'PATCH', { priceInCents: Number(price.value) });
+    if (version !== selectionVersion) return;
+    if (updated.id !== id) throw new Error('Catalog returned a different product');
     showProduct(updated);
   } catch (cause) {
-    showError(cause instanceof Error ? cause.message : 'Catalog request failed');
+    if (version === selectionVersion)
+      showError(cause instanceof Error ? cause.message : 'Catalog request failed');
+  } finally {
+    if (version === selectionVersion) {
+      savePrice.disabled = false;
+      priceForm.removeAttribute('aria-busy');
+    }
   }
 });
 if (sessionStorage.getItem(tokenKey)) {

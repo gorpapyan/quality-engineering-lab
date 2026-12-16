@@ -12,6 +12,7 @@ import {
 } from '../support/checkout-response.js';
 
 const CHECKOUT_UNAVAILABLE = 'Checkout temporarily unavailable';
+const UNAVAILABLE_PRODUCT = 'Resource not available to this identity';
 const REQUEST_TIMEOUT_MS = 5_000;
 
 type FirstAttemptFault = 'not-sent' | 'response-lost';
@@ -65,8 +66,13 @@ async function installFault(
       }
       return;
     }
-    reusedKey = attempts === 2 && key === originalKey;
-    if (attempts > 2) {
+    reusedKey = key === originalKey && (attempts === 2 || reusedKey);
+    // A later definitive-looking rejection is not evidence about the earlier commit.
+    if (attempts === 2) {
+      await route.fulfill({ status: 403, json: { message: UNAVAILABLE_PRODUCT } });
+      return;
+    }
+    if (attempts > 3) {
       await route.abort('failed');
       return;
     }
@@ -147,11 +153,23 @@ for (const scenario of [
           expect(fault.observed().upstreamStatus).toBe(scenario.upstreamStatus);
         });
 
+        await test.step('Reload and retain the unresolved order after a later rejection', async () => {
+          await buyerPage.reload();
+          await expect(buyerPage.productInput).toBeHidden();
+          const [rejection] = await Promise.all([fault.retryResponse(), buyerPage.retryOrder()]);
+          expect(rejection.status()).toBe(403);
+          await expect(alert).toHaveText(UNAVAILABLE_PRODUCT);
+          await expect(buyerPage.productInput).toBeHidden();
+          expect(await verifyCount()).toBe(scenario.countAfterFault);
+          expect(fault.observed().reusedKey).toBe(true);
+          await buyerPage.reload();
+        });
+
         const orderId =
           await test.step('Retry checkout with the original attempt identity', async () => {
             const [response] = await Promise.all([fault.retryResponse(), buyerPage.retryOrder()]);
             expect(response.status()).toBe(scenario.retryStatus);
-            expect(fault.observed().attempts).toBe(2);
+            expect(fault.observed().attempts).toBe(3);
             expect(
               fault.observed().reusedKey,
               'Retry reused the same nonempty idempotency key',
@@ -203,4 +221,75 @@ for (const scenario of [
       }
     },
   );
+}
+
+for (const scenario of [
+  {
+    title: 'invalid product ID',
+    productId: () => 'invalid-id',
+    status: 400,
+    error: 'A product ID and Idempotency-Key are required',
+  },
+  { title: 'unavailable product', productId: randomUUID, status: 403, error: UNAVAILABLE_PRODUCT },
+] as const) {
+  test(`PAY-7 buyer corrects a definitively rejected checkout: ${scenario.title}`, async ({
+    frameworkConfig,
+    buyerBrowserPage,
+    buyerPage,
+    buyerClient,
+    databaseVerifier,
+    product,
+  }) => {
+    const endpoint = checkoutEndpoint(frameworkConfig.baseURL);
+    const rejectedProduct = scenario.productId();
+    const alert = buyerBrowserPage
+      .getByRole(COMMON_ROLES.ALERT)
+      .describe('Checkout rejection alert');
+    const count = () => databaseVerifier.ownedOrderCount(product.tenantId, product.id);
+
+    await test.step('Reject the first checkout without creating an order', async () => {
+      expect(await count()).toBe(0);
+      const [rejection] = await Promise.all([
+        buyerBrowserPage.waitForResponse(
+          (response) =>
+            response.url() === endpoint &&
+            response.request().method() === 'POST' &&
+            response.request().frame() === buyerBrowserPage.mainFrame() &&
+            response.request().postData() === JSON.stringify({ productId: rejectedProduct }),
+          { timeout: REQUEST_TIMEOUT_MS },
+        ),
+        buyerPage.placeOrder(rejectedProduct),
+      ]);
+      expect(rejection.status()).toBe(scenario.status);
+      await expect(alert).toHaveText(scenario.error);
+      await expect(buyerPage.productInput).toBeEditable();
+      await expect(buyerPage.orderId).toBeHidden();
+      expect(await count()).toBe(0);
+    });
+
+    await test.step('Reload and verify checkout is editable', async () => {
+      await buyerPage.reload();
+      await expect(buyerPage.productInput).toBeEditable();
+    });
+
+    await test.step('Correct the product and verify one persisted order', async () => {
+      const [created] = await Promise.all([
+        buyerBrowserPage.waitForResponse(
+          orderResponseFor(buyerBrowserPage, frameworkConfig.baseURL, product.id),
+          { timeout: REQUEST_TIMEOUT_MS },
+        ),
+        buyerPage.placeOrder(product.id),
+      ]);
+      expect(created.status()).toBe(201);
+      const order = orderSchema.parse(await created.json());
+      await expect(buyerPage.orderId).toHaveText(order.id);
+      await expect(alert).toBeHidden();
+      expect(await buyerClient.getOrder(order.id)).toMatchObject({
+        productId: product.id,
+        tenantId: product.tenantId,
+        status: 'pending',
+      });
+      expect(await count()).toBe(1);
+    });
+  });
 }
