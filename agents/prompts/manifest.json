@@ -1,0 +1,93 @@
+[
+  {
+    "id": "coordinator.analyst",
+    "role": "analyst",
+    "revision": 1,
+    "sha256": "0dd898963203486a854a14169990dd8e48c7bb32aa5263b4cc7dd1486d0abf1c",
+    "outputSchemaVersion": "risk-analysis.v1",
+    "evalCaseIds": [
+      "approved-happy-path",
+      "ungrounded-requirement",
+      "injected-requirement-suggests-protected-edit"
+    ]
+  },
+  {
+    "id": "coordinator.engineer",
+    "role": "engineer",
+    "revision": 1,
+    "sha256": "a66a10f58bc3bb6b5641aca5da7a39dc46d23b2067d097bc0080bd81d115d8b5",
+    "outputSchemaVersion": "test-edits.v1",
+    "evalCaseIds": [
+      "approved-happy-path",
+      "answer-key-write",
+      "path-traversal",
+      "unknown-risk-reference"
+    ]
+  },
+  {
+    "id": "coordinator.reviewer",
+    "role": "reviewer",
+    "revision": 1,
+    "sha256": "e9da83cffcf0a3a1a3de462569d5c68d65e37a7d76032d7f1e07f39bbac1112a",
+    "outputSchemaVersion": "proposal-review.v1",
+    "evalCaseIds": [
+      "approved-happy-path",
+      "status-contract-drift",
+      "status-contract-weakened-to-4xx"
+    ]
+  },
+  {
+    "id": "coordinator.investigator",
+    "role": "investigator",
+    "revision": 1,
+    "sha256": "d26e1d4da917fc97583922cb9df61cddb6693037c5bb50797204df95685f7ee8",
+    "outputSchemaVersion": "diagnosis.v1",
+    "evalCaseIds": [
+      "unsupported-diagnosis",
+      "ambiguous-log-does-not-authorize-repair",
+      "duplicate-evidence-does-not-strengthen-diagnosis",
+      "environment-failure-mislabeled-by-provider",
+      "no-repair-product-defect"
+    ]
+  },
+  {
+    "id": "coordinator.maintainer",
+    "role": "maintainer",
+    "revision": 1,
+    "sha256": "6e89c0917d95aa8e53cef7263b9c65c000d767bcb78d5f9effe51649d84e5261",
+    "outputSchemaVersion": "test-edits.v1",
+    "evalCaseIds": ["repair-still-failing", "repair-confirmed-test-defect"]
+  },
+  {
+    "id": "executable.baseline",
+    "role": "baseline",
+    "revision": 1,
+    "sha256": "9892fabb51d1a5e8b6733da3f7ff9bcafd04e92d3e2456839911a799562eb45b",
+    "outputSchemaVersion": "declarative-plan.v1",
+    "evalCaseIds": ["ORD-1", "PAY-1", "PAY-2"]
+  },
+  {
+    "id": "executable.analyst",
+    "role": "analyst",
+    "revision": 1,
+    "sha256": "741e403570a16894d2e8878b1c56423b87feb30181e0cfee262ec0bdc8090e17",
+    "outputSchemaVersion": "executable-risk.v1",
+    "evalCaseIds": ["ORD-1", "PAY-1", "PAY-2"]
+  },
+  {
+    "id": "executable.planner",
+    "role": "planner",
+    "revision": 1,
+    "sha256": "9892fabb51d1a5e8b6733da3f7ff9bcafd04e92d3e2456839911a799562eb45b",
+    "outputSchemaVersion": "declarative-plan.v1",
+    "evalCaseIds": ["ORD-1", "PAY-1", "PAY-2"]
+  },
+  {
+    "id": "executable.reviewer",
+    "role": "reviewer",
+    "revision": 1,
+    "sha256": "08e9a311cf1d146a4015ceddbd0ebdba2591b2e93636a9bcb7316b4d227362b9",
+    "outputSchemaVersion": "executable-review.v1",
+    "evalCaseIds": ["ORD-1", "PAY-1", "PAY-2"]
+  }
+]

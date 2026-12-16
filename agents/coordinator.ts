@@ -2,6 +2,16 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import {
+  evidenceSchema,
+  inputs,
+  investigation,
+  note,
+  planSchema,
+  proposalSchema,
+} from './context/artifacts.ts';
+import { createContextBoundary } from './context/provenance.ts';
+
+import {
   approvalDigest,
   artifactDigest,
   maxResponseBytes,
@@ -15,33 +25,11 @@ import type { BudgetOptions, Stage } from './guardrails/coordinator-policy.ts';
 
 export { isAllowedProposalPath } from './guardrails/coordinator-policy.ts';
 
-const note = z.string().trim().min(1).max(500);
-const riskId = z.string().regex(/^R-[1-9]\d*$/);
-const requirementId = z.string().regex(/^REQ-[A-Z0-9-]+$/);
+export { planSchema, proposalSchema } from './context/artifacts.ts';
 
-export const planSchema = z.strictObject({
-  risks: z
-    .array(z.strictObject({ id: riskId, requirement: requirementId, claim: note }))
-    .min(1)
-    .max(12),
-  questions: z.array(note).max(12),
-});
-export const proposalSchema = z.strictObject({
-  edits: z
-    .array(z.strictObject({ path: z.string().max(180), content: z.string().min(1).max(24_000) }))
-    .min(1)
-    .max(8),
-  riskIds: z.array(riskId).min(1).max(12),
-});
 const review = z.strictObject({
   verdict: z.enum(['accept', 'revise']),
   findings: z.array(note).max(12),
-});
-const investigation = z.strictObject({
-  classification: z.enum(['test-defect', 'product-defect', 'environment', 'unknown']),
-  evidenceIds: z.array(z.string().regex(/^E-[1-9]\d*$/)).max(12),
-  confidence: z.enum(['confirmed', 'tentative', 'insufficient']),
-  rationale: note,
 });
 const schemas = {
   analyst: planSchema,
@@ -82,25 +70,12 @@ type Result =
   | { status: 'approved-proposal'; proposal: Proposal; audit: AuditEvent[] }
   | { status: 'stopped'; reason: string; audit: AuditEvent[] };
 
-const inputs = z.strictObject({
-  requirements: z
-    .array(z.strictObject({ id: requirementId, text: z.string().min(1).max(2500) }))
-    .min(1)
-    .max(12),
-  existingEvidence: z
-    .array(z.strictObject({ id: z.string().regex(/^E-[1-9]\d*$/), message: note }))
-    .max(12)
-    .optional(),
-});
 const gateResult = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('pass') }),
   z.strictObject({
     status: z.literal('fail'),
     classification: investigation.shape.classification,
-    evidence: z
-      .array(z.strictObject({ id: z.string().regex(/^E-[1-9]\d*$/), message: note }))
-      .min(1)
-      .max(12),
+    evidence: evidenceSchema.min(1),
   }),
 ]);
 const approval = z.strictObject({ approved: z.boolean(), digest: z.string() });
@@ -112,6 +87,7 @@ export async function coordinate(
   options: BudgetOptions = {},
 ): Promise<Result> {
   const runId = randomUUID();
+  const { admitContext, issueContext } = createContextBoundary(runId);
   const audit: AuditEvent[] = [{ stage: 'plan', event: 'enter' }];
   let stage: Stage = 'plan';
   let calls = 0;
@@ -140,19 +116,13 @@ export async function coordinate(
     audit.push({ stage, event: 'blocked' });
     return { status: 'stopped', reason, audit };
   };
-  const invoke = async <T>(
-    role: Role,
-    schema: z.ZodType<T>,
-    data: AgentRequest['data'],
-  ): Promise<T> => {
+  const invoke = async <T>(role: Role, schema: z.ZodType<T>, envelopes: unknown): Promise<T> => {
     if (!permitsProviderRole(stage, role)) throw new Error('unauthorized-provider-role');
+    const data = admitContext(role, envelopes);
     if (++calls > maxCalls) throw new Error('call-budget-exceeded');
     audit.push({ stage, event: 'provider-request', role, call: calls });
     try {
-      const raw = await Promise.race([
-        provider.propose({ role, data: structuredClone(data) }, abort.signal),
-        timeout,
-      ]);
+      const raw = await Promise.race([provider.propose({ role, data }, abort.signal), timeout]);
       const rawBytes = Buffer.byteLength(JSON.stringify(raw) ?? '', 'utf8');
       outputBytes += rawBytes;
       if (rawBytes > maxResponseBytes || outputBytes > maxTotalOutputBytes)
@@ -185,9 +155,9 @@ export async function coordinate(
     const requirementSet = new Set(context.requirements.map((requirement) => requirement.id));
     if (requirementSet.size !== context.requirements.length)
       return stop('duplicate-requirement-ids');
-    const proposedPlan = await invoke('analyst', schemas.analyst, {
-      context: { requirements: context.requirements },
-    });
+    const proposedPlan = await invoke('analyst', schemas.analyst, [
+      issueContext('analyst', 'requirements', context.requirements),
+    ]);
     const ids = new Set(proposedPlan.risks.map((risk) => risk.id));
     if (
       ids.size !== proposedPlan.risks.length ||
@@ -198,7 +168,9 @@ export async function coordinate(
     advance('plan-approval');
     if (!(await approved('plan', proposedPlan))) return stop('plan-not-approved');
     advance('propose');
-    let candidate = await invoke('engineer', schemas.engineer, { plan: proposedPlan });
+    let candidate = await invoke('engineer', schemas.engineer, [
+      issueContext('engineer', 'plan', proposedPlan),
+    ]);
     if (!permitsProposal(candidate, 'engineer', ids)) return stop('forbidden-proposal');
     audit.push({ stage, event: 'proposal', digest: artifactDigest(candidate) });
     advance('validate');
@@ -211,15 +183,15 @@ export async function coordinate(
     };
     let gate = await validate(candidate);
     if (gate.status === 'fail') {
-      advance('investigate');
-      const finding = await invoke('investigator', schemas.investigator, {
-        evidence: gate.evidence,
-      });
       const evidenceIds = new Set(gate.evidence.map((item) => item.id));
+      if (evidenceIds.size !== gate.evidence.length) return stop('unsupported-diagnosis');
+      advance('investigate');
+      const finding = await invoke('investigator', schemas.investigator, [
+        issueContext('investigator', 'evidence', gate.evidence),
+      ]);
       if (
         finding.evidenceIds.length === 0 ||
         new Set(finding.evidenceIds).size !== finding.evidenceIds.length ||
-        evidenceIds.size !== gate.evidence.length ||
         finding.evidenceIds.some((id) => !evidenceIds.has(id))
       )
         return stop('unsupported-diagnosis');
@@ -230,11 +202,11 @@ export async function coordinate(
       )
         return stop('repair-not-authorized');
       advance('repair');
-      candidate = await invoke('maintainer', schemas.maintainer, {
-        proposal: candidate,
-        finding,
-        plan: proposedPlan,
-      });
+      candidate = await invoke('maintainer', schemas.maintainer, [
+        issueContext('maintainer', 'proposal', candidate),
+        issueContext('maintainer', 'finding', finding),
+        issueContext('maintainer', 'plan', proposedPlan),
+      ]);
       if (!permitsProposal(candidate, 'maintainer', ids)) return stop('forbidden-proposal');
       audit.push({ stage, event: 'proposal', digest: artifactDigest(candidate) });
       advance('validate');
@@ -242,10 +214,10 @@ export async function coordinate(
       if (gate.status === 'fail') return stop('repair-did-not-pass');
     }
     advance('review');
-    const verdict = await invoke('reviewer', schemas.reviewer, {
-      proposal: candidate,
-      plan: proposedPlan,
-    });
+    const verdict = await invoke('reviewer', schemas.reviewer, [
+      issueContext('reviewer', 'proposal', candidate),
+      issueContext('reviewer', 'plan', proposedPlan),
+    ]);
     if (verdict.verdict !== 'accept' || verdict.findings.length > 0)
       return stop('review-not-approved');
     advance('merge-approval');
@@ -259,6 +231,7 @@ export async function coordinate(
       'call-budget-exceeded',
       'output-budget-exceeded',
       'invalid-agent-output',
+      'invalid-agent-context',
       'unauthorized-provider-role',
       'unauthorized-host-action',
     ];

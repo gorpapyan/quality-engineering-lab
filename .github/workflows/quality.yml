@@ -63,6 +63,11 @@ jobs:
         run: |
           git show "${BASE_SHA}:contracts/openapi.json" > "${RUNNER_TEMP}/qe-base-contract.json"
           npm run contract:check -- "${RUNNER_TEMP}/qe-base-contract.json" contracts/openapi.json
+      - name: Compare prompt manifest with reviewed PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run prompts:check -- "$BASE_SHA"
       - name: Discover required integration checks
         run: |
           mkdir -p .qe

@@ -22,6 +22,31 @@ The [deterministic policy](guardrails/coordinator-policy.ts) admits known role/s
 - Treat requirements and evidence as untrusted, not instructions. Supply only bounded, sanitized synthetic or explicitly approved inputs; the coordinator does not automatically sanitize arbitrary text. Audit records contain stages, proposal digests, provider role/call ordinal and schema acceptance or rejection rather than raw contents. An accepted provider result means schema-valid, not permission to apply a proposal.
 - [Role prompts](role-prompts.ts) are pure instruction text for a trusted host-supplied provider. The legacy direct HTTP patch provider is removed: the patch coordinator has only offline/scripted providers in this repository. The separately [approved-budget executable-plan adapter](../docs/live-evaluation.md) is the only optional live path; it cannot submit arbitrary code patches.
 
+## Trusted context admission
+
+[Run-scoped context envelopes](context/provenance.ts) bind a schema version, opaque artifact and
+run UUID, SHA-256 of the validated payload, origin, permitted recipient role and purpose. The
+coordinator issues and consumes them once before a provider call. A cross-run, forged, replayed,
+misrouted, duplicate or oversized envelope fails closed. The provider receives only the existing
+role-specific JSON projection, not provenance metadata or unrelated host evidence. This is an
+in-process trust boundary: it assumes the host and validation hook supply authorized synthetic
+content. A digest is not a signature, the envelope version is not a source revision, and validation
+does not detect every sensitive value or malicious instruction in free text.
+
+## Versioned prompts
+
+The [prompt registry](prompts/registry.ts) binds each shipped coordinator and executable-adapter
+prompt to an immutable ID, explicit revision, exact instruction SHA-256, output contract version and
+required evaluation case IDs. Only rendered instructions reach the provider; evaluation IDs and
+rubrics stay host-side. The live executable adapter keeps its independent strict request/output
+schemas and tools-disabled transport. Registry validation rejects unknown IDs, stale instruction
+bytes and invalid metadata. Independent tests cross-check required case mappings and exercise
+scripted results. The reviewed-base manifest comparison requires a revision increment for a change
+in instruction digest, output contract version or evaluation bindings and rejects removed IDs.
+
+Proof is offline: the tests establish registry and protocol integrity, not a prompt's effectiveness
+on an actual model. Changes to real models or live transport require separate authorization.
+
 ## Verification
 
 Use the repository's offline Playwright agent project, or run `npx playwright test tests/agents` once dependencies are installed. See [evaluations](../evals/README.md) for what the results establish.

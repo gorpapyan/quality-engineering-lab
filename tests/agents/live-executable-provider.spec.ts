@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { getPrompt } from '../../agents/prompts/registry.ts';
 import type { ExecutableRequest } from '../../evals/executable-comparison.ts';
 import { liveExecutableProvider } from '../../evals/live-executable-provider.ts';
 
@@ -81,6 +82,7 @@ test('counts the same prompt before generation and keeps tools and storage disab
   expect(first).toMatchObject({
     model,
     input: JSON.stringify(request),
+    instructions: getPrompt('executable.baseline').instructions,
     tools: [],
     truncation: 'disabled',
   });
@@ -97,6 +99,7 @@ test('counts the same prompt before generation and keeps tools and storage disab
   expect(generation).toMatchObject({
     model,
     input: JSON.stringify(request),
+    instructions: getPrompt('executable.baseline').instructions,
     max_output_tokens: 100,
     tools: [],
     tool_choice: 'none',
