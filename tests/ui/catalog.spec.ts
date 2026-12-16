@@ -60,23 +60,30 @@ for (const scenario of rejectedSelections) {
       exact: true,
     });
 
-    await target.fill(scenario.id());
-    await expect(catalogPage.priceInput).toBeHidden();
-    await expect(catalogPage.savePriceButton).toBeHidden();
-    await load.click();
-    await expect(catalogPage.error).toHaveText(scenario.message);
-    await expect(catalogPage.priceInput).toBeHidden();
-    await expect(catalogPage.savePriceButton).toBeHidden();
-    expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(product.priceInCents);
+    await test.step('Reject the invalid selection and preserve the saved price', async () => {
+      await target.fill(scenario.id());
+      await expect(catalogPage.priceInput).toBeHidden();
+      await expect(catalogPage.savePriceButton).toBeHidden();
+      await load.click();
+      await expect(catalogPage.error).toHaveText(scenario.message);
+      await expect(catalogPage.priceInput).toBeHidden();
+      await expect(catalogPage.savePriceButton).toBeHidden();
+      expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(product.priceInCents);
+    });
 
-    await target.fill(product.id);
-    await load.click();
-    await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
-    await expect(catalogPage.savePriceButton).toBeEnabled();
-    const newPriceInCents = product.priceInCents + 137;
-    await catalogPage.updatePrice(product.id, newPriceInCents);
-    await expect(catalogPage.price).toHaveText(expectedUsd(newPriceInCents));
-    expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(newPriceInCents);
+    await test.step('Reselect the valid product and restore editing', async () => {
+      await target.fill(product.id);
+      await load.click();
+      await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
+      await expect(catalogPage.savePriceButton).toBeEnabled();
+    });
+
+    await test.step('Save a valid price and verify persisted state', async () => {
+      const newPriceInCents = product.priceInCents + 137;
+      await catalogPage.updatePrice(product.id, newPriceInCents);
+      await expect(catalogPage.price).toHaveText(expectedUsd(newPriceInCents));
+      expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(newPriceInCents);
+    });
   });
 }
 
@@ -166,29 +173,33 @@ test('CAT-3 ignores merchant responses superseded by a newer selection', async (
   });
 
   try {
-    await target.fill(alternate.id);
-    await load.click();
-    await getStarted.reached;
-    await expect(catalogPage.priceInput).toBeHidden();
-    await target.fill(product.id);
-    await load.click();
-    await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
-    releaseGet.open();
-    await consumed('get');
-    await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
+    await test.step('Ignore the superseded product lookup response', async () => {
+      await target.fill(alternate.id);
+      await load.click();
+      await getStarted.reached;
+      await expect(catalogPage.priceInput).toBeHidden();
+      await target.fill(product.id);
+      await load.click();
+      await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
+      releaseGet.open();
+      await consumed('get');
+      await expect(catalogPage.price).toHaveText(expectedUsd(product.priceInCents));
+    });
 
-    await catalogPage.updatePrice(product.id, updatedPrice);
-    await patchStarted.reached;
-    await expect(catalogPage.savePriceButton).toBeDisabled();
-    await merchantBrowserPage.route(alternateUrl, (route) => route.fulfill({ json: alternate }));
-    await target.fill(alternate.id);
-    await load.click();
-    await expect(catalogPage.price).toHaveText(expectedUsd(alternate.priceInCents));
-    releasePatch.open();
-    await consumed('patch');
-    await expect(catalogPage.price).toHaveText(expectedUsd(alternate.priceInCents));
-    await expect(catalogPage.savePriceButton).toBeEnabled();
-    expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(updatedPrice);
+    await test.step('Ignore the superseded price update and verify persisted state', async () => {
+      await catalogPage.updatePrice(product.id, updatedPrice);
+      await patchStarted.reached;
+      await expect(catalogPage.savePriceButton).toBeDisabled();
+      await merchantBrowserPage.route(alternateUrl, (route) => route.fulfill({ json: alternate }));
+      await target.fill(alternate.id);
+      await load.click();
+      await expect(catalogPage.price).toHaveText(expectedUsd(alternate.priceInCents));
+      releasePatch.open();
+      await consumed('patch');
+      await expect(catalogPage.price).toHaveText(expectedUsd(alternate.priceInCents));
+      await expect(catalogPage.savePriceButton).toBeEnabled();
+      expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(updatedPrice);
+    });
   } finally {
     releaseGet.open();
     releasePatch.open();
