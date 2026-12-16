@@ -246,41 +246,50 @@ for (const scenario of [
       .getByRole(COMMON_ROLES.ALERT)
       .describe('Checkout rejection alert');
     const count = () => databaseVerifier.ownedOrderCount(product.tenantId, product.id);
-    expect(await count()).toBe(0);
-    const [rejection] = await Promise.all([
-      buyerBrowserPage.waitForResponse(
-        (response) =>
-          response.url() === endpoint &&
-          response.request().method() === 'POST' &&
-          response.request().frame() === buyerBrowserPage.mainFrame() &&
-          response.request().postData() === JSON.stringify({ productId: rejectedProduct }),
-        { timeout: REQUEST_TIMEOUT_MS },
-      ),
-      buyerPage.placeOrder(rejectedProduct),
-    ]);
-    expect(rejection.status()).toBe(scenario.status);
-    await expect(alert).toHaveText(scenario.error);
-    await expect(buyerPage.productInput).toBeEditable();
-    await expect(buyerPage.orderId).toBeHidden();
-    expect(await count()).toBe(0);
-    await buyerPage.reload();
-    await expect(buyerPage.productInput).toBeEditable();
-    const [created] = await Promise.all([
-      buyerBrowserPage.waitForResponse(
-        orderResponseFor(buyerBrowserPage, frameworkConfig.baseURL, product.id),
-        { timeout: REQUEST_TIMEOUT_MS },
-      ),
-      buyerPage.placeOrder(product.id),
-    ]);
-    expect(created.status()).toBe(201);
-    const order = orderSchema.parse(await created.json());
-    await expect(buyerPage.orderId).toHaveText(order.id);
-    await expect(alert).toBeHidden();
-    expect(await buyerClient.getOrder(order.id)).toMatchObject({
-      productId: product.id,
-      tenantId: product.tenantId,
-      status: 'pending',
+
+    await test.step('Reject the first checkout without creating an order', async () => {
+      expect(await count()).toBe(0);
+      const [rejection] = await Promise.all([
+        buyerBrowserPage.waitForResponse(
+          (response) =>
+            response.url() === endpoint &&
+            response.request().method() === 'POST' &&
+            response.request().frame() === buyerBrowserPage.mainFrame() &&
+            response.request().postData() === JSON.stringify({ productId: rejectedProduct }),
+          { timeout: REQUEST_TIMEOUT_MS },
+        ),
+        buyerPage.placeOrder(rejectedProduct),
+      ]);
+      expect(rejection.status()).toBe(scenario.status);
+      await expect(alert).toHaveText(scenario.error);
+      await expect(buyerPage.productInput).toBeEditable();
+      await expect(buyerPage.orderId).toBeHidden();
+      expect(await count()).toBe(0);
     });
-    expect(await count()).toBe(1);
+
+    await test.step('Reload and verify checkout is editable', async () => {
+      await buyerPage.reload();
+      await expect(buyerPage.productInput).toBeEditable();
+    });
+
+    await test.step('Correct the product and verify one persisted order', async () => {
+      const [created] = await Promise.all([
+        buyerBrowserPage.waitForResponse(
+          orderResponseFor(buyerBrowserPage, frameworkConfig.baseURL, product.id),
+          { timeout: REQUEST_TIMEOUT_MS },
+        ),
+        buyerPage.placeOrder(product.id),
+      ]);
+      expect(created.status()).toBe(201);
+      const order = orderSchema.parse(await created.json());
+      await expect(buyerPage.orderId).toHaveText(order.id);
+      await expect(alert).toBeHidden();
+      expect(await buyerClient.getOrder(order.id)).toMatchObject({
+        productId: product.id,
+        tenantId: product.tenantId,
+        status: 'pending',
+      });
+      expect(await count()).toBe(1);
+    });
   });
 }
