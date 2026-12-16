@@ -150,7 +150,7 @@ test('malformed provider response and provider timeout record rejected invocatio
       propose: () => new Promise(() => undefined),
     },
     hooks,
-    { timeoutMs: 20 },
+    { timeoutMs: 100 },
   );
   for (const [result, reason] of [
     [invalid, 'invalid-agent-output'],
@@ -269,4 +269,116 @@ test('an unsupported evidence citation records a single diagnosis denial and nev
     { event: 'policy', check: 'diagnosis', outcome: 'deny' },
     { event: 'terminal', reason: 'unsupported-diagnosis', calls: 3 },
   ]);
+});
+
+test('an analyst result that arrives after the absolute deadline cannot reach approval', async () => {
+  const roles: Role[] = [];
+  let hostCalls = 0;
+  const result = await coordinate(
+    input,
+    {
+      propose: ({ role }) => {
+        roles.push(role);
+        const resumeAt = performance.now() + 150;
+        // Deliberately monopolize the clock for a bounded interval so the timer cannot run.
+        while (performance.now() < resumeAt) {
+          // No-op.
+        }
+        return Promise.resolve(outputs[role]);
+      },
+    },
+    {
+      approve: ({ digest }) => {
+        hostCalls += 1;
+        return Promise.resolve({ approved: true, digest });
+      },
+      validate: () => {
+        hostCalls += 1;
+        return Promise.resolve({ status: 'pass' });
+      },
+    },
+    { timeoutMs: 100 },
+  );
+
+  expect(roles).toEqual(['analyst']);
+  expect(hostCalls).toBe(0);
+  expect(result).toMatchObject({ status: 'stopped', reason: 'deadline-exceeded' });
+  expect(result.trace.at(-1)).toMatchObject({
+    event: 'terminal',
+    reason: 'deadline-exceeded',
+    calls: 1,
+    outputBytes: Buffer.byteLength(JSON.stringify(plan)),
+  });
+});
+
+test('a merge approval settling in an overdue microtask cannot approve the proposal', async () => {
+  const result = await coordinate(
+    input,
+    { propose: ({ role }) => Promise.resolve(outputs[role]) },
+    {
+      approve: ({ stage, digest }) => {
+        if (stage === 'plan') return Promise.resolve({ approved: true, digest });
+        return Promise.resolve().then(() => {
+          const resumeAt = performance.now() + 150;
+          while (performance.now() < resumeAt) {
+            // The microtask settles before the timer gets a turn.
+          }
+          return { approved: true, digest };
+        });
+      },
+      validate: () => Promise.resolve({ status: 'pass' }),
+    },
+    { timeoutMs: 100 },
+  );
+  expect(result).toMatchObject({ status: 'stopped', reason: 'deadline-exceeded' });
+  expect(result.trace.slice(-2)).toMatchObject([
+    { event: 'host-result', action: 'approve-merge', outcome: 'error' },
+    { event: 'terminal', stage: 'merge-approval', reason: 'deadline-exceeded', calls: 3 },
+  ]);
+});
+
+function restoreClock(descriptor: PropertyDescriptor | undefined): void {
+  if (descriptor) Object.defineProperty(performance, 'now', descriptor);
+  else Reflect.deleteProperty(performance, 'now');
+}
+
+test('deadline crossing during host preparation records no host dispatch', async () => {
+  const originalClone = globalThis.structuredClone;
+  const originalClock = Object.getOwnPropertyDescriptor(performance, 'now');
+  let elapsed = 0;
+  let hostCalls = 0;
+  Object.defineProperty(performance, 'now', { configurable: true, value: () => elapsed });
+  globalThis.structuredClone = (value, options) => {
+    const snapshot = originalClone(value, options);
+    elapsed = 1_001;
+    return snapshot;
+  };
+  try {
+    const result = await coordinate(
+      input,
+      { propose: ({ role }) => Promise.resolve(outputs[role]) },
+      {
+        approve: ({ digest }) => {
+          hostCalls += 1;
+          return Promise.resolve({ approved: true, digest });
+        },
+        validate: () => {
+          hostCalls += 1;
+          return Promise.resolve({ status: 'pass' });
+        },
+      },
+      { timeoutMs: 1_000 },
+    );
+    expect(hostCalls).toBe(0);
+    expect(result.trace.filter((event) => event.event.startsWith('host-'))).toEqual([]);
+    expect(result.trace.at(-1)).toMatchObject({
+      event: 'terminal',
+      stage: 'plan-approval',
+      reason: 'deadline-exceeded',
+      calls: 1,
+    });
+  } finally {
+    globalThis.structuredClone = originalClone;
+    restoreClock(originalClock);
+  }
 });
