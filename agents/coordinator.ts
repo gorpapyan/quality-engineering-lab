@@ -144,6 +144,11 @@ export async function coordinate(
   }
   const { timeoutMs, maxCalls, maxTotalOutputBytes } = budget;
   const abort = new AbortController();
+  const deadlineAt = performance.now() + timeoutMs;
+  // A timer cannot preempt synchronous host work or a blocked event loop.
+  const assertWithinDeadline = (): void => {
+    if (performance.now() >= deadlineAt) throw new Error('deadline-exceeded');
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -160,6 +165,7 @@ export async function coordinate(
     }
   };
   const advance = (next: Stage): void => {
+    assertWithinDeadline();
     if (!permitsTransition(stage, next)) throw new Error('illegal-transition');
     stage = next;
     audit.push({ stage, event: 'enter' });
@@ -175,19 +181,19 @@ export async function coordinate(
     const data = admitContext(role, envelopes);
     if (calls >= maxCalls) throw new Error('call-budget-exceeded');
     const prompt = getPrompt(`coordinator.${role}`);
-    trace.record(
-      traceEventInputSchema.parse({
-        stage,
-        event: 'provider-request',
-        role,
-        call: calls + 1,
-        promptId: prompt.id,
-        promptRevision: prompt.revision,
-        promptSha256: prompt.sha256,
-        outputSchemaVersion: prompt.outputSchemaVersion,
-        schemaSha256: roleSchemaFingerprint(role),
-      }),
-    );
+    const requestEvent = traceEventInputSchema.parse({
+      stage,
+      event: 'provider-request',
+      role,
+      call: calls + 1,
+      promptId: prompt.id,
+      promptRevision: prompt.revision,
+      promptSha256: prompt.sha256,
+      outputSchemaVersion: prompt.outputSchemaVersion,
+      schemaSha256: roleSchemaFingerprint(role),
+    });
+    assertWithinDeadline();
+    trace.record(requestEvent);
     calls += 1;
     audit.push({ stage, event: 'provider-request', role, call: calls });
     try {
@@ -202,6 +208,7 @@ export async function coordinate(
         throw new Error('invalid-agent-output');
       }
       outputBytes += rawBytes;
+      assertWithinDeadline();
       if (rawBytes > maxResponseBytes || outputBytes > maxTotalOutputBytes)
         throw new Error('output-budget-exceeded');
       const parsed = (() => {
@@ -211,6 +218,7 @@ export async function coordinate(
           throw new Error('invalid-agent-output');
         }
       })();
+      assertWithinDeadline();
       if (!parsed.success) throw new Error('invalid-agent-output');
       audit.push({ stage, event: 'provider-result', role, outcome: 'accepted' });
       trace.record({ stage, event: 'provider-result', role, call: calls, outcome: 'accepted' });
@@ -218,42 +226,43 @@ export async function coordinate(
     } catch (error: unknown) {
       audit.push({ stage, event: 'provider-result', role, outcome: 'rejected' });
       trace.record({ stage, event: 'provider-result', role, call: calls, outcome: 'rejected' });
+      assertWithinDeadline();
       throw error;
     }
   };
   const host = async <T>(
     action: 'approve-plan' | 'approve-merge' | 'validate-proposal',
-    run: () => Promise<T>,
+    prepare: () => () => Promise<T>,
     outcome: (result: T) => 'approved' | 'denied' | 'pass' | 'fail',
   ): Promise<T> => {
     if (!permitsHostAction(stage, action)) throw new Error('unauthorized-host-action');
+    assertWithinDeadline();
+    const run = prepare();
+    assertWithinDeadline();
     trace.record({ stage, event: 'host-request', action });
     try {
       const result = await run();
+      assertWithinDeadline();
       trace.record({ stage, event: 'host-result', action, outcome: outcome(result) });
       return result;
     } catch (error: unknown) {
       trace.record({ stage, event: 'host-result', action, outcome: 'error' });
+      assertWithinDeadline();
       throw error;
     }
   };
   const approved = (step: 'plan' | 'merge', artifact: unknown): Promise<boolean> =>
     host(
       `approve-${step}`,
-      async () => {
+      () => {
         const hash = approvalDigest(runId, step, artifact);
-        const response = approval.safeParse(
-          await Promise.race([
-            external(() =>
-              hooks.approve(
-                { stage: step, digest: hash, artifact: structuredClone(artifact) },
-                abort.signal,
-              ),
-            ),
-            timeout,
-          ]),
-        );
-        return response.success && response.data.approved && response.data.digest === hash;
+        const request = { stage: step, digest: hash, artifact: structuredClone(artifact) };
+        return async () => {
+          const response = approval.safeParse(
+            await Promise.race([external(() => hooks.approve(request, abort.signal)), timeout]),
+          );
+          return response.success && response.data.approved && response.data.digest === hash;
+        };
       },
       (result) => (result ? 'approved' : 'denied'),
     );
@@ -295,13 +304,16 @@ export async function coordinate(
     const validate = (artifact: Proposal): Promise<GateResult> =>
       host(
         'validate-proposal',
-        async () =>
-          gateResult.parse(
-            await Promise.race([
-              external(() => hooks.validate(structuredClone(artifact), abort.signal)),
-              timeout,
-            ]),
-          ),
+        () => {
+          const candidate = structuredClone(artifact);
+          return async () =>
+            gateResult.parse(
+              await Promise.race([
+                external(() => hooks.validate(candidate, abort.signal)),
+                timeout,
+              ]),
+            );
+        },
         (result) => result.status,
       );
     let gate = await validate(candidate);

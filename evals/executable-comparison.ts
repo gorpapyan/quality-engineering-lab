@@ -226,11 +226,15 @@ async function runArm(
 ): Promise<ExecutionRow> {
   const start = performance.now();
   const control = new AbortController();
+  const deadlineAt = start + limits.deadlineMs;
+  const assertWithinDeadline = (): void => {
+    if (performance.now() >= deadlineAt) throw new Error('deadline');
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      control.abort();
       reject(new Error('deadline'));
+      control.abort();
     }, limits.deadlineMs);
   });
   const row: ExecutionRow = {
@@ -251,15 +255,12 @@ async function runArm(
   let outputBytes = 0;
   const invoke = async (request: Omit<ExecutableRequest, 'requirement'>): Promise<unknown> => {
     if (row.providerCalls >= limits.providerCalls) throw new Error('provider-call-budget');
+    const scopedRequest = structuredClone({ requirement: task.requirement, ...request });
+    assertWithinDeadline();
     row.providerCalls += 1;
-    const result = await Promise.race([
-      provider.propose(
-        structuredClone({ requirement: task.requirement, ...request }),
-        control.signal,
-      ),
-      timeout,
-    ]);
+    const result = await Promise.race([provider.propose(scopedRequest, control.signal), timeout]);
     outputBytes += Buffer.byteLength(JSON.stringify(result) ?? '', 'utf8');
+    assertWithinDeadline();
     if (outputBytes > limits.outputBytes) throw new Error('provider-output-budget');
     return result;
   };
@@ -292,10 +293,12 @@ async function runArm(
     }
     row.candidate = 'valid';
     const run = async (defect?: DefectName): Promise<Outcome> => {
+      const candidate = structuredClone(plan);
+      assertWithinDeadline();
       row.runnerCalls += 1;
-      const outcome = outcomeSchema.safeParse(
-        await Promise.race([runner(structuredClone(plan), defect, control.signal), timeout]),
-      );
+      const raw = await Promise.race([runner(candidate, defect, control.signal), timeout]);
+      assertWithinDeadline();
+      const outcome = outcomeSchema.safeParse(raw);
       if (!outcome.success) throw new Error('invalid-runner-outcome');
       if (outcome.data.status !== 'failed') return outcome.data;
       return outcome.data.observedFailureId === undefined
@@ -312,6 +315,7 @@ async function runArm(
       seededDefect: row.seededDefect,
       expectedFailureId: task.rubric.expectedFailureId,
     });
+    assertWithinDeadline();
     row.passed = score.accepted;
     row.preciseDetection = score.correct && score.defectDetected;
     if (!row.passed) row.note = 'execution-evidence-incomplete';
@@ -324,7 +328,11 @@ async function runArm(
       'invalid-runner-outcome',
     ];
     row.note =
-      error instanceof Error && allowed.includes(error.message) ? error.message : 'execution-error';
+      performance.now() >= deadlineAt
+        ? 'deadline'
+        : error instanceof Error && allowed.includes(error.message)
+          ? error.message
+          : 'execution-error';
     return row;
   } finally {
     if (timer !== undefined) clearTimeout(timer);

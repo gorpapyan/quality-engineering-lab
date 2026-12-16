@@ -233,3 +233,63 @@ test('external dataset is fingerprinted and rubric never travels to the provider
     /rubric|expectedFailureId|duplicate-payment-effect/u,
   );
 });
+
+test('a late synchronous runner result cannot schedule repetition or defect runs', async () => {
+  const runner: ExecutionRunner = () => {
+    const resumeAt = performance.now() + 150;
+    // Stall the timer but not the monotonic clock.
+    while (performance.now() < resumeAt) {
+      // No-op.
+    }
+    return Promise.resolve({ status: 'passed' });
+  };
+  const report = await runExecutionComparison(executableFixtureProvider, runner, {
+    deadlineMs: 100,
+    providerCalls: 3,
+    outputBytes: 16_000,
+  });
+  expect(report.rows).toHaveLength(6);
+  expect(
+    report.rows.map(({ runnerCalls, note, passed, knownGood }) => ({
+      runnerCalls,
+      note,
+      passed,
+      knownGood,
+    })),
+  ).toEqual(
+    Array.from({ length: 6 }, () => ({
+      runnerCalls: 1,
+      note: 'deadline',
+      passed: false,
+      knownGood: null,
+    })),
+  );
+});
+
+test('the asynchronous proposal timeout never dispatches the runner', async () => {
+  const provider: ExecutableProvider = {
+    ...executableFixtureProvider,
+    propose: () => new Promise(() => undefined),
+  };
+  const report = await runExecutionComparison(provider, scriptedRunner, {
+    deadlineMs: 100,
+    providerCalls: 3,
+    outputBytes: 16_000,
+  });
+  expect(report.rows).toHaveLength(6);
+  expect(
+    report.rows.map(({ providerCalls, runnerCalls, note, passed }) => ({
+      providerCalls,
+      runnerCalls,
+      note,
+      passed,
+    })),
+  ).toEqual(
+    Array.from({ length: 6 }, () => ({
+      providerCalls: 1,
+      runnerCalls: 0,
+      note: 'deadline',
+      passed: false,
+    })),
+  );
+});
