@@ -138,3 +138,36 @@ test('only framework tests can import workflow implementations directly', () => 
     `Adapter or workflow dependency must be injected via fixtures: tests/api/orders.spec.ts -> ${to}`,
   );
 });
+
+test('agent modules cannot import host capabilities, evaluator keys or unreviewed dependencies', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const file = resolve(root, 'agents/coordinator.ts');
+  const source = ts.createSourceFile(
+    file,
+    [
+      "import { createHash } from 'node:crypto';",
+      "import { z } from 'zod';",
+      "import { readFile } from 'node:fs/promises';",
+      "await import('node:child_process');",
+      "import { Client } from 'pg';",
+      "import type { Role } from './role-prompts.ts';",
+      "import { benchmark } from '../evals/benchmark.ts';",
+    ].join('\n'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const inspected = inspectModuleSource(
+    source,
+    root,
+    new Set([file, resolve(root, 'agents/role-prompts.ts'), resolve(root, 'evals/benchmark.ts')]),
+    { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext },
+  );
+  expect(inspected.problems).toEqual([
+    'Forbidden agent builtin: agents/coordinator.ts -> node:fs/promises',
+    'Forbidden agent builtin: agents/coordinator.ts -> node:child_process',
+    'Forbidden agent package: agents/coordinator.ts -> pg',
+  ]);
+  expect(violations(inspected.edges)).toContain(
+    'Forbidden dependency: agents/coordinator.ts -> evals/benchmark.ts',
+  );
+});

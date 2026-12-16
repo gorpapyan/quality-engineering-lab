@@ -14,6 +14,8 @@ Sequence: analyst → human plan approval → engineer → trusted validator →
 
 ## Boundaries
 
+The [deterministic policy](guardrails/coordinator-policy.ts) admits known role/stage pairs and trusted host operations only at their designated stages. Approval digests bind policy revision, run, stage and exact artifact. Agent modules may import local agent contracts, `node:crypto` and `zod` only; architecture/lint rules reject direct host capabilities. These are development-time boundaries, not an operating-system sandbox. The finite DSL runner independently refuses ambient external target, database, defect and evaluation configuration before resource allocation. See the [threat model](../docs/agent-threat-model.md).
+
 - Providers return strict JSON; they are not given filesystem, shell, browser, deployment, or merge tools. Candidate paths are checked against role-specific allowlists; the coordinator never writes them, executes their contents, or accesses protected benchmark answers.
 - Trusted validator and approval hooks are supplied by the host. The validation hook must use an isolated runner with synthetic data, no credentials, read-only reference fixtures, and a curated toolchain. Do not directly apply untrusted proposals to a working checkout. A controlled runner must reject symlinks and nonregular files, enforce resource limits, and resolve paths within its temporary worktree.
 - Human approval hooks must prompt the authorized person; never use the benchmark's mocked approval in live runs. The echoed digest binds approval to the run, stage and artifact. All model and hook waits share a deadline, with model-call, per-response and cumulative output-byte caps. Hooks receive an abort signal and must cooperate with cancellation.
