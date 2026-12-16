@@ -68,6 +68,29 @@ const priceErrorContract = {
   schema: 'Error',
 } as const;
 const orderContract = { path: '/orders', method: 'post', status: 201, schema: 'Order' } as const;
+const replayOrderContract = {
+  path: '/orders',
+  method: 'post',
+  status: 200,
+  schema: 'Order',
+} as const;
+const readOrderContract = {
+  path: '/orders/{id}',
+  method: 'get',
+  status: 200,
+  schema: 'Order',
+} as const;
+const webhookAcceptedContract = {
+  path: '/webhooks/payments',
+  method: 'post',
+  status: 200,
+  schema: 'PaymentAccepted',
+} as const;
+const webhookRejections = [
+  { status: 401, message: 'Unauthorized' },
+  { status: 400, message: 'Invalid payment event' },
+  { status: 404, message: 'Order not found' },
+] as const;
 const unauthorizedContract = {
   path: '/__test/provider-deliveries',
   method: 'post',
@@ -227,26 +250,60 @@ test('CONTRACT-3 actual order response matches reviewed OpenAPI', async ({
   tenant,
 }) => {
   const validate = reviewedValidator(orderContract);
+  const key = randomUUID();
+  const operation = {
+    kind: 'placeOrder',
+    idempotencyKey: key,
+    productId: tenant.productId,
+  } as const;
 
-  await test.step('Verify the newly created pending order on the wire', async () => {
-    const response = await rawContractRequest(tenant.buyerToken, {
-      kind: 'placeOrder',
-      idempotencyKey: randomUUID(),
-      productId: tenant.productId,
+  const created =
+    await test.step('Verify the newly created pending order on the wire', async () => {
+      const response = await rawContractRequest(tenant.buyerToken, operation);
+      expect(response.status).toBe(orderContract.status);
+      expectAccepted(validate, response.body, 'Created order response');
+      expect(response.body).toMatchObject({
+        tenantId: tenant.tenantId,
+        productId: tenant.productId,
+        priceInCents: tenant.priceInCents,
+        status: 'pending',
+        paymentEvents: 0,
+      });
+      return response.body;
     });
-    expect(response.status).toBe(orderContract.status);
-    expectAccepted(validate, response.body, 'Created order response');
-    expect(response.body).toMatchObject({
-      tenantId: tenant.tenantId,
-      productId: tenant.productId,
-      priceInCents: tenant.priceInCents,
-      status: 'pending',
-      paymentEvents: 0,
+
+  await test.step('Verify the replay and retrieval against their reviewed wire contracts', async () => {
+    const { id } = z.object({ id: z.string() }).parse(created);
+    const replay = await rawContractRequest(tenant.buyerToken, operation);
+    expect(replay.status).toBe(replayOrderContract.status);
+    expectAccepted(reviewedValidator(replayOrderContract), replay.body, 'Replayed order response');
+    expect(replay.body).toEqual(created);
+
+    const retrieved = await rawContractRequest(tenant.buyerToken, {
+      kind: 'readOrder',
+      orderId: id,
     });
+    expect(retrieved.status).toBe(readOrderContract.status);
+    expectAccepted(
+      reviewedValidator(readOrderContract),
+      retrieved.body,
+      'Retrieved order response',
+    );
+    expect(retrieved.body).toEqual(created);
   });
 
   await test.step('Challenge the order validator with independent controls', () => {
-    expectAccepted(validate, referenceOrder, 'Pending order without payment events');
+    expectAccepted(validate, referenceOrder, 'Pending order with zero payment events');
+    expectAccepted(
+      validate,
+      { ...referenceOrder, priceInCents: minPriceInCents },
+      'Minimum order price',
+    );
+    expectAccepted(
+      validate,
+      { ...referenceOrder, priceInCents: maxPriceInCents },
+      'Maximum order price',
+    );
     expectRejected(validate, [
       {
         label: 'string payment-event count',
@@ -278,6 +335,27 @@ test('CONTRACT-3 actual order response matches reviewed OpenAPI', async ({
         label: 'negative event count',
         body: { ...referenceOrder, paymentEvents: -1 },
         keyword: 'minimum',
+      },
+      {
+        label: 'missing payment-event count',
+        body: {
+          id: referenceOrder.id,
+          tenantId: referenceOrder.tenantId,
+          productId: referenceOrder.productId,
+          priceInCents: referenceOrder.priceInCents,
+          status: 'pending',
+        },
+        keyword: 'required',
+      },
+      {
+        label: 'invalid order ID',
+        body: { ...referenceOrder, id: 'not-a-uuid' },
+        keyword: 'format',
+      },
+      {
+        label: 'order price above maximum',
+        body: { ...referenceOrder, priceInCents: maxPriceInCents + 1 },
+        keyword: 'maximum',
       },
     ]);
   });
@@ -333,5 +411,76 @@ test('PAY-5 synthetic delivery unavailability matches the independently reviewed
       },
       { label: 'false acceptance', body: { accepted: false }, keyword: 'enum' },
     ]);
+  });
+});
+
+test('PAY-1 public callback validates ACK, rejects invalid requests and commits one effect', async ({
+  buyerClient,
+  databaseVerifier,
+  frameworkConfig,
+  rawContractRequest,
+  tenant,
+}) => {
+  const order = await buyerClient.createOrder(tenant.productId, randomUUID());
+  const providerToken = requireLocalCapability(frameworkConfig, 'providerToken');
+  const event = {
+    kind: 'deliverWebhook',
+    eventId: randomUUID(),
+    orderId: order.id,
+    status: 'paid',
+  } as const;
+
+  await test.step('Reject unauthorized, invalid and missing-order callbacks without effects', async () => {
+    for (const scenario of [
+      { bearer: tenant.buyerToken, operation: event, expected: webhookRejections[0] },
+      {
+        bearer: providerToken,
+        operation: { ...event, status: 'pending' },
+        expected: webhookRejections[1],
+      },
+      {
+        bearer: providerToken,
+        operation: { ...event, orderId: randomUUID() },
+        expected: webhookRejections[2],
+      },
+    ] as const) {
+      const { bearer, operation, expected } = scenario;
+      const response = await rawContractRequest(bearer, operation);
+      const contract = {
+        path: '/webhooks/payments',
+        method: 'post',
+        status: expected.status,
+        schema: 'Error',
+      } as const;
+      expect(response.status).toBe(expected.status);
+      expectAccepted(reviewedValidator(contract), response.body, 'Rejected public callback');
+      expect(response.body).toEqual({ message: expected.message });
+      expect(await databaseVerifier.paymentState(tenant.tenantId, order.id)).toEqual({
+        status: 'pending',
+        paymentEffects: 0,
+        uniqueEvents: 0,
+      });
+    }
+  });
+
+  await test.step('Verify original and repeated public callback acknowledgements', async () => {
+    const validate = reviewedValidator(webhookAcceptedContract);
+    for (const response of [
+      await rawContractRequest(providerToken, event),
+      await rawContractRequest(providerToken, event),
+    ]) {
+      expect(response.status).toBe(200);
+      expectAccepted(validate, response.body, 'Public callback acknowledgement');
+      expect(response.body).toEqual({ accepted: true });
+    }
+    expect(await buyerClient.getOrder(order.id)).toMatchObject({
+      status: 'paid',
+      paymentEvents: 1,
+    });
+    expect(await databaseVerifier.paymentState(tenant.tenantId, order.id)).toEqual({
+      status: 'paid',
+      paymentEffects: 1,
+      uniqueEvents: 1,
+    });
   });
 });
