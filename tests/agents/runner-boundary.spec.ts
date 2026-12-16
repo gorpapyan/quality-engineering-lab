@@ -1,23 +1,12 @@
-import { Server } from 'node:net';
-import { mock } from 'node:test';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
 
-import type { DeclarativePlan } from '../../evals/executable-plan.ts';
-import { canRunDeclarativeLab, runDeclarativePlan } from '../../scripts/run-executable-plan.ts';
+import { canRunDeclarativeLab } from '../../scripts/run-executable-plan.ts';
 
-function restoreExternal(previous: string | undefined): void {
-  if (previous === undefined) delete process.env.QE_EXTERNAL;
-  else process.env.QE_EXTERNAL = previous;
-}
-
-const validPlan: DeclarativePlan = {
-  steps: [
-    { action: 'create-order' },
-    { action: 'read-order' },
-    { action: 'assert-status', expected: 'pending' },
-  ],
-};
+const runProbe = promisify(execFile);
 
 test('trusted runner admits only the local configuration and owns evaluation settings', () => {
   expect(canRunDeclarativeLab({ QE_EXTERNAL: '0', QE_BASE_URL: 'http://127.0.0.1:3100' })).toBe(
@@ -41,36 +30,35 @@ test('trusted runner admits only the local configuration and owns evaluation set
 });
 
 test('trusted runner refuses invalid, cancelled and external requests before reservation', async () => {
-  const original = process.env.QE_EXTERNAL;
-  process.env.QE_EXTERNAL = '0';
-  const signal = new AbortController().signal;
-  // Independent canary: reserving a port is the runner's first resource side effect.
-  const listen = mock.method(Server.prototype, 'listen', () => {
-    throw new Error('Unexpected reservation');
+  const probe = fileURLToPath(new URL('./support/runner-boundary-probe.ts', import.meta.url));
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const inheritedVerifier = process.env.QE_VERIFY_DB_URL;
+  const inheritedExternal = process.env.QE_EXTERNAL;
+  expect(
+    process.env.QE_EXPECT_INTEGRATION_LAB !== '1' || inheritedVerifier !== undefined,
+    'The mixed-project regression must receive the integration verifier configuration',
+  ).toBe(true);
+  const { stdout } = await runProbe(process.execPath, ['--import', 'tsx', probe], {
+    cwd: root,
+    // Intentionally never spread process.env. The probe owns its synthetic configuration.
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, QE_EXTERNAL: '0' },
+    timeout: 15_000,
+    maxBuffer: 16_384,
   });
-  const invalidOrder: DeclarativePlan = {
-    steps: [
-      { action: 'read-order' },
-      { action: 'create-order' },
-      { action: 'assert-status', expected: 'pending' },
-    ],
-  };
-  try {
-    expect(canRunDeclarativeLab()).toBe(process.platform !== 'win32');
-    expect(await runDeclarativePlan(invalidOrder, undefined, signal)).toEqual({
-      status: 'skipped',
-    });
-    expect(await runDeclarativePlan(validPlan, 'unexpected', signal)).toEqual({
-      status: 'skipped',
-    });
-    expect(await runDeclarativePlan(validPlan, undefined, AbortSignal.abort())).toEqual({
-      status: 'skipped',
-    });
-    process.env.QE_EXTERNAL = '1';
-    expect(await runDeclarativePlan(validPlan, undefined, signal)).toEqual({ status: 'skipped' });
-    expect(listen.mock.callCount()).toBe(0);
-  } finally {
-    listen.mock.restore();
-    restoreExternal(original);
-  }
+  const observed: unknown = JSON.parse(stdout);
+  const supported = process.platform !== 'win32';
+  expect(observed).toEqual({
+    admitted: supported,
+    invalid: { status: 'skipped' },
+    unsupportedDefect: { status: 'skipped' },
+    cancelled: { status: 'skipped' },
+    external: { status: 'skipped' },
+    inheritedDatabaseAdmitted: false,
+    inheritedDatabase: { status: 'skipped' },
+    restoredAdmission: supported,
+    reservations: 0,
+  });
+  // The parent worker receives the launcher's configuration unchanged.
+  expect(process.env.QE_VERIFY_DB_URL === inheritedVerifier).toBe(true);
+  expect(process.env.QE_EXTERNAL === inheritedExternal).toBe(true);
 });

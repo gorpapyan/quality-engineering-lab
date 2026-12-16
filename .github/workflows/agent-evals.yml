@@ -34,6 +34,11 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run test:agents
+      - name: Verify agent runner isolation with the integration lab active
+        timeout-minutes: 2
+        env:
+          QE_EXPECT_INTEGRATION_LAB: '1'
+        run: npm test -- --project=agents --project=api tests/agents/runner-boundary.spec.ts --workers=1
       - run: npm run eval:compare
   executable-evaluation:
     runs-on: ubuntu-latest
