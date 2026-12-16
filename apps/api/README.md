@@ -7,6 +7,8 @@ The merchant page offers a deliberately narrow catalog flow. The buyer checkout 
 Fixture routes are absent when the explicitly supplied control token is not present. The runner must target only an owned, disposable database with locally generated credentials. Do not enable fixture endpoints or synthetic defect modes in a deployed application.
 
 `POST /__test/tenants` seeds one synthetic tenant with role credentials and a product.
+`POST /__test/tenants/:tenantId/products` adds at most one additional product to an existing fixture;
+setup is serialized on the tenant row, scoped to the fixture control capability and removed by cascading cleanup.
 `DELETE /__test/tenants/:tenantId` removes that tenant and its dependent records. `PATCH /__test/tenants/:tenantId/orders/:orderId/payment-outage` schedules one to three
 failed delivery attempts for that pending order. All require the local control capability. There is no global reset route: the runner starts an empty disposable
 database, fixtures clean only their owned tenants, and an independent audit verifies zero rows remain.
@@ -36,5 +38,8 @@ The harness can select one variant at startup and must explicitly enable a dispo
 - `provider-recovery-drops-event` acknowledges recovered synthetic delivery without persisting its effect.
 - `order-replay-hides-duplicate` persists a second order but returns the original public order ID.
 - `checkout-connection-error-copy` displays incorrect checkout connection error copy after a browser transport interruption.
+
+- `order-replay-uses-current-price` returns current catalog price for an accepted order replay without mutating the stored order.
+- `failed-payment-rendered-as-paid` changes only the failed payment label in the synthetic buyer UI.
 
 `contracts/openapi.json` describes the correct behavior only. Test scenarios should assert expected business outcomes independently of that schema.

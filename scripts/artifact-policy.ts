@@ -37,6 +37,8 @@ const failureMarkers = {
   'provider-recovery-drops-event': 'PAY-5 recovered payment persisted',
   'order-replay-hides-duplicate': 'ORD-1 exactly one persisted order',
   'checkout-connection-error-copy': 'PAY-6 intended checkout recovery error',
+  'order-replay-uses-current-price': 'ORD-2 immutable replay price',
+  'failed-payment-rendered-as-paid': 'PAY-2 failed browser status',
 } as const;
 const defect = z
   .strictObject({
