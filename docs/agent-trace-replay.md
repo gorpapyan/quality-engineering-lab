@@ -31,7 +31,12 @@ it is not crash-safe storage. Durable research checkpoints are a separate milest
 
     npm run eval:replay
 
-The CLI requires a clean Git checkout and rejects source mutation during the study. It binds
+The CLI requires a clean Git checkout and rejects source mutation during the study. A separate
+reviewed fixture inventory binds all seven case IDs and expected terminal stages and reasons.
+Missing, duplicate, substituted or empty inventories fail before dispatch, and the PR base gate
+rejects silent inventory changes. The always-run evaluation aggregate rejects any non-success
+result from either evaluation job; configuring it as a required branch check is a separate
+owner-approved ruleset change. It binds
 the source revision, exact bytes of the public fixture dataset, fixed runner dependencies and
 lockfile, evaluator and expected-fixture implementation, policy, registry prompt metadata and
 all five role schema fingerprints. It runs seven scripted coordinator scenarios: healthy
