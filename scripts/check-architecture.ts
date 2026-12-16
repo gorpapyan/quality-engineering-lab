@@ -162,6 +162,15 @@ export function inspectModuleSource(
       }
       return;
     }
+    if (path === 'agents/prompts/manifest.json') {
+      if (
+        from === 'agents/prompts/registry.ts' ||
+        from === 'tests/agents/prompt-registry.spec.ts'
+      ) {
+        edges.push({ from, to: path });
+      } else problems.push(`Prompt manifest must be consumed through the registry: ${from}`);
+      return;
+    }
     if (path.startsWith('contracts/') && target.endsWith('.json')) {
       edges.push({ from, to: path });
       return;

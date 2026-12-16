@@ -24,6 +24,7 @@
     "style:verify": "node --import tsx scripts/verify-lint-rules.ts",
     "toolchain:check": "node --import tsx scripts/check-toolchain.ts",
     "secrets:check": "node --import tsx scripts/check-secrets.ts",
+    "prompts:check": "node --import tsx scripts/check-prompt-changes.ts",
     "eval:compare": "node --import tsx evals/run-comparison.ts",
     "eval:execute": "node --import tsx scripts/run-executable-comparison.ts",
     "eval:study": "node --import tsx scripts/run-offline-study.ts",

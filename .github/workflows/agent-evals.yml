@@ -10,6 +10,7 @@ on:
       - 'scripts/run-executable*.ts'
       - 'scripts/run-offline-study.ts'
       - 'scripts/calibration.ts'
+      - 'scripts/check-prompt-changes.ts'
       - 'scripts/run-playwright.ts'
       - 'scripts/playwright-environment.ts'
       - 'playwright.config.ts'

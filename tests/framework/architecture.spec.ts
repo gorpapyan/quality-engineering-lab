@@ -171,3 +171,45 @@ test('agent modules cannot import host capabilities, evaluator keys or unreviewe
     'Forbidden dependency: agents/coordinator.ts -> evals/benchmark.ts',
   );
 });
+
+test('only the prompt registry and its independent registry test may import the manifest directly', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const accepted = [
+    { file: 'agents/prompts/registry.ts', specifier: './manifest.json' },
+    {
+      file: 'tests/agents/prompt-registry.spec.ts',
+      specifier: '../../agents/prompts/manifest.json',
+    },
+  ];
+  const forbidden = { file: 'agents/coordinator.ts', specifier: './prompts/manifest.json' };
+  for (const { file, specifier } of accepted) {
+    const location = resolve(root, file);
+    const source = ts.createSourceFile(
+      location,
+      `import metadata from '${specifier}' with { type: 'json' };`,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const result = inspectModuleSource(source, root, new Set([location]), {
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    });
+    expect(result.problems).toEqual([]);
+    expect(result.edges).toEqual([{ from: file, to: 'agents/prompts/manifest.json' }]);
+  }
+  const location = resolve(root, forbidden.file);
+  const source = ts.createSourceFile(
+    location,
+    `import metadata from '${forbidden.specifier}' with { type: 'json' };`,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const result = inspectModuleSource(source, root, new Set([location]), {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  });
+  expect(result.problems).toEqual([
+    'Prompt manifest must be consumed through the registry: agents/coordinator.ts',
+  ]);
+  expect(result.edges).toEqual([]);
+});
