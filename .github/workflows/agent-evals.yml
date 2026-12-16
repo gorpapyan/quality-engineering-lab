@@ -9,6 +9,7 @@ on:
       - 'tests/evaluation/**'
       - 'scripts/run-executable*.ts'
       - 'scripts/run-offline-study.ts'
+      - 'scripts/run-trace-replay.ts'
       - 'scripts/calibration.ts'
       - 'scripts/check-prompt-changes.ts'
       - 'scripts/run-playwright.ts'
@@ -41,6 +42,7 @@ jobs:
           QE_EXPECT_INTEGRATION_LAB: '1'
         run: npm test -- --project=agents --project=api tests/agents/runner-boundary.spec.ts --workers=1
       - run: npm run eval:compare
+      - run: npm run eval:replay
   executable-evaluation:
     runs-on: ubuntu-latest
     timeout-minutes: 15

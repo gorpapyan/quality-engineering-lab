@@ -50,3 +50,12 @@ on an actual model. Changes to real models or live transport require separate au
 ## Verification
 
 Use the repository's offline Playwright agent project, or run `npx playwright test tests/agents` once dependencies are installed. See [evaluations](../evals/README.md) for what the results establish.
+
+## Structured observability
+
+Coordinator results include a versioned, sanitized `trace` in addition to their compatible
+legacy audit. Trace events bind each attempted provider dispatch to its intended prompt and
+actual JSON Schema projection, and record host decisions, policy outcomes, budgets and the
+terminal reason. Use the [fixture replay protocol](../docs/agent-trace-replay.md) to check
+ordered evidence without a model call. Keep legacy audit and candidate contents out of
+public reports.

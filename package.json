@@ -26,6 +26,7 @@
     "secrets:check": "node --import tsx scripts/check-secrets.ts",
     "prompts:check": "node --import tsx scripts/check-prompt-changes.ts",
     "eval:compare": "node --import tsx evals/run-comparison.ts",
+    "eval:replay": "node --import tsx scripts/run-trace-replay.ts",
     "eval:execute": "node --import tsx scripts/run-executable-comparison.ts",
     "eval:study": "node --import tsx scripts/run-offline-study.ts",
     "eval:live": "node --import tsx scripts/run-live-executable-comparison.ts",
