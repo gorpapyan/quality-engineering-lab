@@ -108,3 +108,11 @@ controls, and the [blinded reviewer calibration workflow](../docs/calibration.md
 judgments about oracle independence, justified composition, ownership, isolation and coding
 style. No real human calibration dataset or rating has yet been collected. Do not report fixture
 ratings as human agreement. The default CI and portfolio evidence remain offline-only.
+
+## Coordinator trace replay
+
+`npm run eval:replay` runs the seven public scripted M3 trace fixtures on a clean checkout.
+An independent expected event sequence is compared against the actual coordinator trace with
+strict source, prompt, policy, schema, runner and rubric identities. Only opaque run IDs and
+elapsed timing are normalized. See [trace replay](../docs/agent-trace-replay.md) for details
+and scope limits. This is an offline protocol-integrity check, not live model quality.
