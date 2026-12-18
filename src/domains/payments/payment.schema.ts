@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const paymentReceiptSchema = z.object({ accepted: z.literal(true) });
+export const paymentReceiptSchema = z.strictObject({ accepted: z.literal(true) });
 
 export type PaymentReceipt = Readonly<z.infer<typeof paymentReceiptSchema>>;
 

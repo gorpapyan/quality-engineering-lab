@@ -16,7 +16,13 @@ type RawOperation =
   | Readonly<{ kind: 'updatePrice'; productId: string; priceInCents: number | string }>
   | Readonly<{ kind: 'readOrder'; orderId: string }>
   | Readonly<{ kind: 'placeOrder'; productId: string; idempotencyKey: string }>
-  | Readonly<{ kind: 'deliverPayment'; eventId: string; orderId: string; status: 'paid' }>;
+  | Readonly<{ kind: 'deliverPayment'; eventId: string; orderId: string; status: 'paid' }>
+  | Readonly<{
+      kind: 'deliverWebhook';
+      eventId: string;
+      orderId: string;
+      status: 'paid' | 'failed' | 'pending';
+    }>;
 
 export type RawContractRequest = (
   bearer: string,
@@ -70,6 +76,16 @@ function describeOperation(operation: RawOperation) {
       return {
         method: 'POST',
         path: '/__test/provider-deliveries',
+        data: {
+          eventId: checkedIdentifier(operation.eventId),
+          orderId: checkedIdentifier(operation.orderId),
+          status: operation.status,
+        },
+      };
+    case 'deliverWebhook':
+      return {
+        method: 'POST',
+        path: '/webhooks/payments',
         data: {
           eventId: checkedIdentifier(operation.eventId),
           orderId: checkedIdentifier(operation.orderId),

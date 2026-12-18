@@ -10,7 +10,7 @@ export class ProviderClient {
   }
 
   deliverPayment(event: PaymentEvent): Promise<PaymentReceipt> {
-    return this.#transport.json(this.#deliver(event), [200, 202], paymentReceiptSchema);
+    return this.#transport.json(this.#deliver(event), [200], paymentReceiptSchema);
   }
 
   deliverPaymentStatus(event: PaymentEvent): Promise<number> {

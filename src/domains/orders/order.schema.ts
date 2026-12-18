@@ -1,17 +1,16 @@
 import { z } from 'zod';
 
-export const orderSchema = z.object({
-  id: z.string().min(1),
-  tenantId: z.string().min(1),
-  productId: z.string().min(1),
+export const orderSchema = z.strictObject({
+  id: z.guid(),
+  tenantId: z.guid(),
+  productId: z.guid(),
   status: z.enum(['pending', 'paid', 'failed']),
-  priceInCents: z.number().int().positive(),
-  paymentEvents: z.number().int().nonnegative().optional(),
-});
-
-export const orderDetailsSchema = orderSchema.extend({
+  priceInCents: z.int32().positive(),
   paymentEvents: z.number().int().nonnegative(),
 });
+
+// Creation, replay and retrieval share the same reviewed Order contract.
+export const orderDetailsSchema = orderSchema;
 
 export type Order = Readonly<z.infer<typeof orderSchema>>;
 export type OrderDetails = Readonly<z.infer<typeof orderDetailsSchema>>;

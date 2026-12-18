@@ -196,3 +196,28 @@ test('does not follow a loopback redirect or share contract cookies between oper
     await Promise.all([stop(source), stop(receiver)]);
   }
 });
+
+test('public callback raw oracle targets only the reviewed webhook and preserves rejected input', async () => {
+  const { request, calls } = fakeFactory();
+  const eventId = '00000000-0000-4000-8000-000000000002';
+  await expect(
+    request(token, {
+      kind: 'deliverWebhook',
+      eventId,
+      orderId: operation.productId,
+      status: 'pending',
+    }),
+  ).resolves.toEqual({ status: 200, body: { result: 'expected' } });
+  expect(calls[1]).toEqual({
+    step: 'fetch',
+    detail: {
+      url: 'http://127.0.0.1:3122/webhooks/payments',
+      method: 'POST',
+      data: { eventId, orderId: operation.productId, status: 'pending' },
+      timeout: 250,
+      maxRedirects: 0,
+      maxRetries: 0,
+      failOnStatusCode: false,
+    },
+  });
+});

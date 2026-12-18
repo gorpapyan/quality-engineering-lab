@@ -73,6 +73,11 @@
           "project": "api",
           "file": "api/orders.spec.ts",
           "minTests": 1
+        },
+        {
+          "project": "contracts",
+          "file": "contracts/openapi.spec.ts",
+          "minTests": 1
         }
       ]
     },
