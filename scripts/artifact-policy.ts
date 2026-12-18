@@ -59,7 +59,7 @@ const defects = z
 export function isAllowedPublicArtifact(value: unknown): boolean {
   if (inventory.safeParse(value).success || defects.safeParse(value).success) return true;
   const shard = shardSummarySchema.safeParse(value);
-  if (shard.success) return shard.data.tests.every(validIdentity);
+  if (shard.success) return shard.data.provenance !== null && shard.data.tests.every(validIdentity);
   const merged = mergedSummarySchema.safeParse(value);
   return (
     merged.success &&
