@@ -33,10 +33,14 @@ export const buyerHtml = `<!doctype html>
 </html>
 `;
 
-export function buyerScript(incorrectConnectionCopy = false): string {
+export function buyerScript(
+  incorrectConnectionCopy = false,
+  incorrectFailedStatus = false,
+): string {
   const checkoutConnectionError = incorrectConnectionCopy
     ? 'Your order was cancelled.'
     : 'Checkout connection interrupted. Retry to recover your order.';
+  const failedStatusLabel = incorrectFailedStatus ? 'paid' : 'failed';
   return `
 const byId = (id) => document.getElementById(id);
 const loginForm = byId('login-form');
@@ -74,7 +78,7 @@ function showOrder(order) {
   saveAttempt({ ...attempt, phase: 'confirmed', orderId: order.id });
   byId('order-id').textContent = order.id;
   byId('order-total').textContent = currency.format(order.priceInCents / 100);
-  byId('order-status').textContent = order.status;
+  byId('order-status').textContent = order.status === 'failed' ? ${JSON.stringify(failedStatusLabel)} : order.status;
   summary.hidden = false;
 }
 

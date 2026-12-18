@@ -53,13 +53,13 @@
     {
       "id": "ORD-1",
       "statement": "Concurrent and sequential order retries preserve one order; conflicting key reuse is rejected",
-      "oracle": "Same order ID across retries, independent scoped SQL row count and initial order state, exact key/payload conflict and untouched foreign record",
+      "oracle": "Same order ID across retries, independent scoped SQL row count and initial order state, exact key/payload conflict and untouched foreign record; exact 201/200 pair and valid same-tenant product conflict",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/orders.spec.ts",
-          "minTests": 3
+          "minTests": 4
         }
       ]
     },
@@ -84,12 +84,17 @@
     {
       "id": "PAY-2",
       "statement": "Failed payment remains failed and produces one effect across duplicate delivery",
-      "oracle": "API status plus independent SQL status and effect count",
+      "oracle": "API status plus independent SQL status and effect count; browser shows failed after refresh and reload",
       "status": "automated",
       "owners": [
         {
           "project": "api",
           "file": "api/orders.spec.ts",
+          "minTests": 1
+        },
+        {
+          "project": "ui",
+          "file": "ui/buyer-checkout.spec.ts",
           "minTests": 1
         }
       ]
@@ -306,6 +311,19 @@
           "minTests": 2
         }
       ]
+    },
+    {
+      "id": "ORD-2",
+      "statement": "An existing order retains its original price even when the catalog changes",
+      "oracle": "Independent API and owned SQL snapshots preserve the original order and the new order price across catalog repricing and same-key replay",
+      "status": "automated",
+      "owners": [
+        {
+          "project": "api",
+          "file": "api/orders.spec.ts",
+          "minTests": 1
+        }
+      ]
     }
   ],
   "defects": [
@@ -365,6 +383,21 @@
       "file": "ui/checkout-recovery.spec.ts",
       "grep": "PAY-6 buyer recovers the original order when the committed response was lost",
       "marker": "PAY-6 intended checkout recovery error"
+    },
+    {
+      "defect": "order-replay-uses-current-price",
+      "riskId": "ORD-2",
+      "file": "api/orders.spec.ts",
+      "grep": "ORD-2 an accepted order retains its original price",
+      "marker": "ORD-2 immutable replay price"
+    },
+    {
+      "project": "ui",
+      "defect": "failed-payment-rendered-as-paid",
+      "riskId": "PAY-2",
+      "file": "ui/buyer-checkout.spec.ts",
+      "grep": "PAY-2 browser shows the failed terminal payment",
+      "marker": "PAY-2 failed browser status"
     }
   ]
 }

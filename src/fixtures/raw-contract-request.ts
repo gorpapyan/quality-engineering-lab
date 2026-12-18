@@ -16,6 +16,12 @@ type RawOperation =
   | Readonly<{ kind: 'updatePrice'; productId: string; priceInCents: number | string }>
   | Readonly<{ kind: 'readOrder'; orderId: string }>
   | Readonly<{ kind: 'placeOrder'; productId: string; idempotencyKey: string }>
+  | Readonly<{
+      kind: 'seedAdditionalProduct';
+      tenantId: string;
+      productId: string;
+      priceInCents: number;
+    }>
   | Readonly<{ kind: 'deliverPayment'; eventId: string; orderId: string; status: 'paid' }>
   | Readonly<{
       kind: 'deliverWebhook';
@@ -71,6 +77,15 @@ function describeOperation(operation: RawOperation) {
         path: '/orders',
         headers: { 'Idempotency-Key': checkedIdentifier(operation.idempotencyKey) },
         data: { productId: checkedIdentifier(operation.productId) },
+      };
+    case 'seedAdditionalProduct':
+      return {
+        method: 'POST',
+        path: `/__test/tenants/${checkedIdentifier(operation.tenantId)}/products`,
+        data: {
+          productId: checkedIdentifier(operation.productId),
+          priceInCents: operation.priceInCents,
+        },
       };
     case 'deliverPayment':
       return {
