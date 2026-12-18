@@ -3,6 +3,7 @@ import { test as base, type Page } from '@playwright/test';
 import { MarketplaceDbVerifier } from '../adapters/marketplace-db.js';
 import { readConfig, requireLocalCapability, type FrameworkConfig } from '../core/config.js';
 import { withTransport } from '../core/context.js';
+import { releaseAfter } from '../core/resource.js';
 import { diagnosticRunId } from '../core/run-id.js';
 import { TenantFactory } from '../data/tenant.factory.js';
 import { CatalogClient } from '../domains/catalog/catalog.client.js';
@@ -134,12 +135,14 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     if (!url)
       throw new Error('Use the disposable lab runner for independent database verification');
     const verifier = new MarketplaceDbVerifier(url);
-    await verifier.connect();
-    try {
-      await use(verifier);
-    } finally {
-      await verifier.close();
-    }
+    await releaseAfter(
+      async () => {
+        await verifier.connect();
+        await use(verifier);
+      },
+      () => verifier.close(),
+      () => new Error('Database verifier cleanup failed'),
+    );
   },
   buyerBrowserPage: async ({ browser, frameworkConfig }, use) => {
     await withRoleBrowserPage(browser, frameworkConfig.baseURL, use);
