@@ -41,6 +41,11 @@ const offline =
   selected.length > 0 &&
   selected.every((arg) => arg === '--project=framework' || arg === '--project=agents');
 const lab = external || offline || staging ? undefined : await startLab();
+function failCleanup(error: unknown): never {
+  if (evaluation) console.log('Independent database cleanup audit failed');
+  throw error;
+}
+let auditedRows: number | undefined;
 try {
   const exitCode = await new Promise<number>((resolve, reject) => {
     const child = spawn(
@@ -64,11 +69,17 @@ try {
     child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
   });
   if (lab) {
-    const rows = await lab.remainingRows();
-    console.log(`Independent database cleanup audit: ${rows} remaining test-owned rows`);
-    if (rows !== 0) throw new Error('Test data leaked after execution');
+    try {
+      auditedRows = await lab.remainingRows();
+      if (auditedRows !== 0) throw new Error('Test data leaked after execution');
+    } catch (error) {
+      failCleanup(error);
+    }
   }
   process.exitCode = exitCode;
 } finally {
-  await lab?.close();
+  await lab?.close().catch(failCleanup);
+  if (auditedRows !== undefined) {
+    console.log(`Independent database cleanup audit: ${auditedRows} remaining test-owned rows`);
+  }
 }
