@@ -41,6 +41,16 @@ export class MarketplaceDbVerifier {
     if (count === undefined) throw new Error('Owned order count was not returned');
     return count;
   }
+  /** Read the immutable price snapshot of a specific owned order. */
+  async orderPrice(tenantId: string, orderId: string): Promise<number> {
+    const result = await this.#client.query<{ price_in_cents: number }>(
+      'SELECT price_in_cents FROM orders WHERE tenant_id=$1 AND id=$2',
+      [tenantId, orderId],
+    );
+    const price = result.rows[0]?.price_in_cents;
+    if (price === undefined) throw new Error('Owned order price was not returned');
+    return price;
+  }
   async paymentState(tenantId: string, orderId: string): Promise<PaymentState> {
     const result = await this.#client.query<{
       status: string;

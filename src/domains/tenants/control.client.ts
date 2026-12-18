@@ -14,6 +14,17 @@ export class ControlClient {
     return this.#transport.json(tenantEndpoints.create.request({}), [201], tenantSchema);
   }
 
+  /** Add one bounded product to an owned synthetic tenant; tenant cleanup owns its lifetime. */
+  seedAdditionalProduct(tenantId: string, productId: string, priceInCents: number): Promise<void> {
+    return this.#transport.expectStatus(
+      tenantEndpoints.seedAdditionalProduct.request(
+        { tenantId },
+        { data: { productId, priceInCents } },
+      ),
+      [204],
+    );
+  }
+
   /** Configure a bounded outage for a pending order owned by this disposable tenant. */
   configurePaymentOutage(
     tenantId: string,
