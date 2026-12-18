@@ -106,7 +106,7 @@ test('compares three cases per arm with three good runs and one precise defect p
 });
 
 const unrelatedFailure: ExecutionRunner = (_plan, defect) =>
-  Promise.resolve(defect ? { status: 'failed' } : { status: 'passed' });
+  Promise.resolve(defect ? { status: 'skipped', reason: 'infrastructure' } : { status: 'passed' });
 
 test('infrastructure failure receives no defect detection credit', async () => {
   const report = await runExecutionComparison(executableFixtureProvider, unrelatedFailure);
@@ -261,7 +261,7 @@ test('a late synchronous runner result cannot schedule repetition or defect runs
       runnerCalls: 1,
       note: 'deadline',
       passed: false,
-      knownGood: null,
+      knownGood: { status: 'skipped', reason: 'deadline' },
     })),
   );
 });
@@ -291,5 +291,72 @@ test('the asynchronous proposal timeout never dispatches the runner', async () =
       note: 'deadline',
       passed: false,
     })),
+  );
+});
+
+const failingDispatchRunner = (): ExecutionRunner => {
+  let calls = 0;
+  return () => {
+    const slot = calls++ % 4;
+    if (slot === 0) return Promise.resolve({ status: 'passed' });
+    if (slot === 1) return Promise.reject(new Error('invalid-plan'));
+    if (slot === 2) return Promise.resolve({ status: 'skipped', reason: 'cleanup' });
+    return Promise.resolve({ status: 'skipped', reason: 'invalid-evidence' });
+  };
+};
+
+test('retains every dispatched runner outcome and never trusts thrown diagnostic text', async () => {
+  const runner = failingDispatchRunner();
+  const report = await runExecutionComparison(executableFixtureProvider, runner);
+  expect(
+    report.rows.map(
+      ({
+        candidate,
+        runnerCalls,
+        knownGood,
+        repetitions,
+        seededDefect,
+        passed,
+        preciseDetection,
+      }) => ({
+        candidate,
+        runnerCalls,
+        knownGood,
+        repetitions,
+        seededDefect,
+        passed,
+        preciseDetection,
+      }),
+    ),
+  ).toEqual(
+    Array.from({ length: 6 }, () => ({
+      candidate: 'valid',
+      runnerCalls: 4,
+      knownGood: { status: 'passed' },
+      repetitions: [
+        { status: 'skipped', reason: 'infrastructure' },
+        { status: 'skipped', reason: 'cleanup' },
+      ],
+      seededDefect: { status: 'skipped', reason: 'invalid-evidence' },
+      passed: false,
+      preciseDetection: false,
+    })),
+  );
+});
+
+test('uses host-owned provider diagnostics even when an exception names a budget', async () => {
+  const provider: ExecutableProvider = {
+    ...executableFixtureProvider,
+    propose: () => Promise.reject(new Error('provider-call-budget')),
+  };
+  const report = await runExecutionComparison(provider, scriptedRunner);
+  expect(
+    report.rows.map(({ note, providerCalls, runnerCalls }) => ({
+      note,
+      providerCalls,
+      runnerCalls,
+    })),
+  ).toEqual(
+    Array.from({ length: 6 }, () => ({ note: 'provider-error', providerCalls: 1, runnerCalls: 0 })),
   );
 });

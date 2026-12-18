@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 import { parseDeclarativePlan } from '../evals/executable-plan.js';
-import type { Outcome } from '../evals/quality-score.js';
+import { failureIdSchema, incomplete } from '../evals/executable-outcome.js';
+import type { ExecutionOutcome } from '../evals/executable-outcome.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const marker =
@@ -58,7 +59,8 @@ const suiteSchema = z.object({
 });
 
 type Spec = z.infer<typeof suiteSchema>['specs'][number];
-type ProcessResult = { code: number | null; interrupted: boolean; output: string };
+type Interruption = 'deadline' | 'cancelled' | 'invalid-evidence';
+type ProcessResult = { code: number | null; interruption: Interruption | null; output: string };
 
 function collectSpecs(suites: unknown[]): Spec[] {
   return suites.flatMap((item) => {
@@ -118,7 +120,7 @@ function runChild(
 ): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
-      resolve({ code: null, interrupted: true, output: '' });
+      resolve({ code: null, interruption: 'cancelled', output: '' });
       return;
     }
     // The plan is data in the environment, never a program, path, argument, or shell string.
@@ -138,7 +140,7 @@ function runChild(
       { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'ignore'] },
     );
     let output = '';
-    let interrupted = false;
+    let interruption: Interruption | null = null;
     let killed: ReturnType<typeof setTimeout> | undefined;
     let settled = false;
 
@@ -156,23 +158,24 @@ function runChild(
       clearTimeout(deadline);
       clearTimeout(killed);
       signal.removeEventListener('abort', cancel);
-      if (interrupted) terminate('SIGKILL');
+      if (interruption !== null) terminate('SIGKILL');
       if (error) reject(error);
-      else resolve({ code, interrupted, output });
+      else resolve({ code, interruption, output });
     }
-    function cancel(): void {
-      if (interrupted || settled) return;
-      interrupted = true;
+    function stop(reason: Interruption): void {
+      if (interruption !== null || settled) return;
+      interruption = reason;
       terminate('SIGTERM');
       killed = setTimeout(() => finish(null), 1_000);
     }
-    const deadline = setTimeout(cancel, RUN_TIMEOUT_MS);
+    const cancel = (): void => stop('cancelled');
+    const deadline = setTimeout(() => stop('deadline'), RUN_TIMEOUT_MS);
     signal.addEventListener('abort', cancel, { once: true });
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
       output += chunk;
       if (Buffer.byteLength(output, 'utf8') > 16_384) {
         output = '';
-        cancel();
+        stop('invalid-evidence');
       }
     });
     child.once('error', (error) => finish(null, error));
@@ -181,23 +184,32 @@ function runChild(
   });
 }
 
-async function classify(result: ProcessResult, path: string): Promise<Outcome> {
-  if (
-    result.interrupted ||
-    !result.output.split(/\r?\n/u).includes(cleanupLine) ||
-    (result.code !== 0 && result.code !== 1)
-  ) {
-    return { status: 'skipped' };
+export async function classifyDeclarativeEvidence(
+  result: ProcessResult,
+  path: string,
+): Promise<ExecutionOutcome> {
+  if (result.interruption !== null) return incomplete(result.interruption);
+  const lines = result.output.split(/\r?\n/u);
+  if (lines.includes('Independent database cleanup audit failed')) return incomplete('cleanup');
+  if (result.code !== 0 && result.code !== 1) return incomplete('infrastructure');
+  if (!lines.includes(cleanupLine)) return incomplete('infrastructure');
+
+  let evidence: z.infer<typeof reportSchema>;
+  let specs: Spec[];
+  try {
+    if ((await stat(path)).size > REPORT_BYTES) return incomplete('invalid-evidence');
+    const value: unknown = JSON.parse(await readFile(path, 'utf8'));
+    evidence = reportSchema.parse(value);
+    specs = collectSpecs(evidence.suites);
+  } catch {
+    return incomplete('invalid-evidence');
   }
-  if ((await stat(path)).size > REPORT_BYTES) return { status: 'skipped' };
-  const value: unknown = JSON.parse(await readFile(path, 'utf8'));
-  const { errors, stats, suites } = reportSchema.parse(value);
-  const specs = collectSpecs(suites);
+  const { errors, stats } = evidence;
   const spec = specs[0];
   const test = spec?.tests[0];
   const attempt = test?.results[0];
+  if (errors.length !== 0) return incomplete('infrastructure');
   if (
-    errors.length !== 0 ||
     specs.length !== 1 ||
     spec?.title !== trustedTest ||
     spec.file.replaceAll('\\', '/').split('/').slice(-2).join('/') !==
@@ -210,7 +222,7 @@ async function classify(result: ProcessResult, path: string): Promise<Outcome> {
     stats.skipped !== 0 ||
     stats.flaky !== 0
   ) {
-    return { status: 'skipped' };
+    return incomplete('invalid-evidence');
   }
   if (
     result.code === 0 &&
@@ -221,6 +233,8 @@ async function classify(result: ProcessResult, path: string): Promise<Outcome> {
   ) {
     return { status: 'passed' };
   }
+  if (attempt.status === 'timedOut') return incomplete('deadline');
+  if (attempt.status === 'interrupted') return incomplete('cancelled');
   if (
     result.code === 1 &&
     attempt.status === 'failed' &&
@@ -228,10 +242,12 @@ async function classify(result: ProcessResult, path: string): Promise<Outcome> {
     stats.expected === 0 &&
     stats.unexpected === 1
   ) {
-    const failureId = marker.exec(attempt.errors[0]?.message ?? '')?.[1];
-    return failureId ? { status: 'failed', observedFailureId: failureId } : { status: 'failed' };
+    const failureId = failureIdSchema.safeParse(marker.exec(attempt.errors[0]?.message ?? '')?.[1]);
+    return failureId.success
+      ? { status: 'failed', observedFailureId: failureId.data }
+      : incomplete('infrastructure');
   }
-  return { status: 'skipped' };
+  return incomplete('invalid-evidence');
 }
 
 export function canRunDeclarativeLab(env: Readonly<NodeJS.ProcessEnv> = process.env): boolean {
@@ -243,18 +259,26 @@ export async function runDeclarativePlan(
   plan: unknown,
   defect: unknown,
   signal: AbortSignal,
-): Promise<Outcome> {
-  if (signal.aborted || !canRunDeclarativeLab()) {
-    return { status: 'skipped' };
-  }
-  let directory: string | undefined;
+): Promise<ExecutionOutcome> {
+  if (signal.aborted) return incomplete('cancelled');
+  if (!canRunDeclarativeLab()) return incomplete('invalid-runner-configuration');
+  let json: string;
   try {
-    const json = JSON.stringify(parseDeclarativePlan(plan));
-    if (Buffer.byteLength(json, 'utf8') > PLAN_BYTES) return { status: 'skipped' };
-    const mode = defect === undefined ? '' : defectSchema.parse(defect);
-    if (signal.aborted) return { status: 'skipped' };
+    json = JSON.stringify(parseDeclarativePlan(plan));
+  } catch {
+    return incomplete('invalid-plan');
+  }
+  if (Buffer.byteLength(json, 'utf8') > PLAN_BYTES) return incomplete('invalid-plan');
+  const parsedDefect = defectSchema.optional().safeParse(defect);
+  if (!parsedDefect.success) return incomplete('invalid-runner-configuration');
+  const mode = parsedDefect.data ?? '';
+  if (signal.aborted) return incomplete('cancelled');
+
+  let directory: string | undefined;
+  let outcome: ExecutionOutcome;
+  try {
     const port = await reserveLoopbackPort();
-    if (signal.aborted) return { status: 'skipped' };
+    if (signal.aborted) return incomplete('cancelled');
     directory = await mkdtemp(join(tmpdir(), 'qe-exec-plan-'));
     const path = join(directory, 'result.json');
     const result = await runChild(
@@ -275,11 +299,16 @@ export async function runDeclarativePlan(
       join(directory, 'artifacts'),
       signal,
     );
-    return await classify(result, path);
+    outcome = await classifyDeclarativeEvidence(result, path);
   } catch {
-    // Invalid input, crash, timeout, malformed/missing evidence, and no marker are never detection.
-    return { status: 'skipped' };
-  } finally {
-    if (directory) await rm(directory, { recursive: true, force: true });
+    outcome = incomplete(signal.aborted ? 'cancelled' : 'infrastructure');
   }
+  if (directory) {
+    try {
+      await rm(directory, { recursive: true, force: true });
+    } catch {
+      return incomplete('cleanup');
+    }
+  }
+  return outcome;
 }

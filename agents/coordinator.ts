@@ -10,6 +10,7 @@ import {
   proposalSchema,
 } from './context/artifacts.ts';
 import { createContextBoundary } from './context/provenance.ts';
+import { snapshotProviderJson } from './context/provider-json.ts';
 
 import {
   approvalDigest,
@@ -201,19 +202,17 @@ export async function coordinate(
         external(() => provider.propose({ role, data }, abort.signal)),
         timeout,
       ]);
-      let rawBytes: number;
-      try {
-        rawBytes = Buffer.byteLength(JSON.stringify(raw) ?? '', 'utf8');
-      } catch {
-        throw new Error('invalid-agent-output');
-      }
-      outputBytes += rawBytes;
+      const snapshot = snapshotProviderJson(
+        raw,
+        Math.min(maxResponseBytes, maxTotalOutputBytes - outputBytes),
+      );
+      if (snapshot.status === 'invalid') throw new Error('invalid-agent-output');
+      outputBytes += snapshot.bytes;
       assertWithinDeadline();
-      if (rawBytes > maxResponseBytes || outputBytes > maxTotalOutputBytes)
-        throw new Error('output-budget-exceeded');
+      if (snapshot.status === 'over-budget') throw new Error('output-budget-exceeded');
       const parsed = (() => {
         try {
-          return schema.safeParse(raw);
+          return schema.safeParse(snapshot.value);
         } catch {
           throw new Error('invalid-agent-output');
         }
