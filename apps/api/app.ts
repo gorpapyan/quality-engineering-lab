@@ -19,6 +19,8 @@ const defectVariant = z.enum([
   'checkout-connection-error-copy',
   'pending-after-failed-payment',
   'provider-recovery-drops-event',
+  'failed-payment-rendered-as-paid',
+  'order-replay-uses-current-price',
 ]);
 type Defect = z.infer<typeof defectVariant>;
 
@@ -66,6 +68,8 @@ const updateBody = z
   .object({ priceInCents: z.number().int().positive().max(2_147_483_647) })
   .strict();
 const newOrder = z.object({ productId: uuid }).strict();
+const additionalProductBody = updateBody.extend({ productId: uuid });
+const maxProductsPerFixture = 2;
 const eventBody = z
   .object({
     eventId: z.string().min(1).max(128),
@@ -263,6 +267,37 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
       return reply.code(201).send({ tenantId, merchantToken, buyerToken, productId, priceInCents });
     });
 
+    // Test-only additional product, bounded and serialized under the existing tenant fixture.
+    app.post('/__test/tenants/:tenantId/products', async (request, reply) => {
+      if (!hasToken(request, controlToken)) return failure(reply, 401, 'Unauthorized');
+      const params = tenantParams.safeParse(request.params);
+      const body = additionalProductBody.safeParse(request.body);
+      if (!params.success || !body.success) return failure(reply, 400, 'Invalid product fixture');
+      const { tenantId } = params.data;
+      const { productId, priceInCents } = body.data;
+      const outcome = await transaction(async (client) => {
+        const tenant = await client.query('SELECT id FROM tenants WHERE id = $1 FOR UPDATE', [
+          tenantId,
+        ]);
+        if (!tenant.rows.length) return 'missing';
+        const count = await client.query<{ count: number }>(
+          'SELECT count(*)::int AS count FROM products WHERE tenant_id = $1',
+          [tenantId],
+        );
+        if ((count.rows[0]?.count ?? maxProductsPerFixture) >= maxProductsPerFixture)
+          return 'limit';
+        const inserted = await client.query(
+          'INSERT INTO products (id, tenant_id, price_in_cents) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING',
+          [productId, tenantId, priceInCents],
+        );
+        return inserted.rowCount === 1 ? 'created' : 'conflict';
+      });
+      if (outcome === 'missing') return failure(reply, 404, 'Tenant fixture not found');
+      if (outcome === 'limit') return failure(reply, 409, 'Product fixture limit reached');
+      if (outcome === 'conflict') return failure(reply, 409, 'Product fixture already exists');
+      return reply.code(204).send();
+    });
+
     // Test-only delivery-boundary fault, scoped by tenant and order. Never changes a payment.
     app.patch(
       '/__test/tenants/:tenantId/orders/:orderId/payment-outage',
@@ -365,6 +400,17 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     if (!existing.order) return forbidden(reply);
     if (existing.order.product_id !== body.data.productId)
       return failure(reply, 409, 'Idempotency key already used');
+    if (defect === 'order-replay-uses-current-price' && !existing.created) {
+      const current = await pool.query<ProductRow>(
+        'SELECT id, tenant_id, price_in_cents FROM products WHERE id = $1 AND tenant_id = $2',
+        [existing.order.product_id, existing.order.tenant_id],
+      );
+      const product = current.rows[0];
+      if (product)
+        return reply
+          .code(200)
+          .send(orderDocument({ ...existing.order, price_in_cents: product.price_in_cents }));
+    }
     return reply.code(existing.created ? 201 : 200).send(orderDocument(existing.order));
   });
 
@@ -473,7 +519,14 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
     );
   }
   mountBrowserPage('/merchant', merchantHtml, merchantScript);
-  mountBrowserPage('/buyer', buyerHtml, buyerScript(defect === 'checkout-connection-error-copy'));
+  mountBrowserPage(
+    '/buyer',
+    buyerHtml,
+    buyerScript(
+      defect === 'checkout-connection-error-copy',
+      defect === 'failed-payment-rendered-as-paid',
+    ),
+  );
 
   return app;
 }

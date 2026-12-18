@@ -131,6 +131,82 @@
         }
       }
     },
+    "/__test/tenants/{tenantId}/products": {
+      "post": {
+        "operationId": "seedAdditionalTestProduct",
+        "security": [
+          {
+            "fixtureControlBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdditionalProductFixture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Added the second owned fixture product"
+          },
+          "400": {
+            "description": "Invalid product fixture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Fixture route or tenant not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fixture product limit or identifier conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products/{id}": {
       "get": {
         "operationId": "getProduct",
@@ -766,6 +842,22 @@
           "status": {
             "type": "string",
             "enum": ["ok"]
+          }
+        }
+      },
+      "AdditionalProductFixture": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["productId", "priceInCents"],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceInCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         }
       },

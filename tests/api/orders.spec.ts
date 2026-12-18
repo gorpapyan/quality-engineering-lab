@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { requireLocalCapability } from '../../src/core/config.js';
 import { test, expect } from '../../src/fixtures/test.fixture.js';
 
 test('ORD-1 concurrent order retry returns a single order', async ({
@@ -420,5 +421,132 @@ test('PAY-5 delivery outage is scoped to the selected owned order', async ({
     status: 'pending',
     paymentEffects: 0,
     uniqueEvents: 0,
+  });
+});
+
+test('ORD-1 exact create and replay statuses preserve one order and reject another owned product', async ({
+  buyerClient,
+  catalogClient,
+  controlClient,
+  databaseVerifier,
+  frameworkConfig,
+  product,
+  rawContractRequest,
+  tenant,
+}) => {
+  const secondProductId = randomUUID();
+  const secondPrice = product.priceInCents + 137;
+  const key = randomUUID();
+  const operation = { kind: 'placeOrder', productId: product.id, idempotencyKey: key } as const;
+
+  await test.step('Reject invalid fixture setup and preserve the tenant product limit', async () => {
+    const seed = {
+      kind: 'seedAdditionalProduct',
+      tenantId: tenant.tenantId,
+      productId: secondProductId,
+      priceInCents: secondPrice,
+    } as const;
+    const controlToken = requireLocalCapability(frameworkConfig, 'controlToken');
+    expect(await rawContractRequest(tenant.buyerToken, seed)).toEqual({
+      status: 401,
+      body: { message: 'Unauthorized' },
+    });
+    expect(await rawContractRequest(controlToken, { ...seed, priceInCents: 0 })).toEqual({
+      status: 400,
+      body: { message: 'Invalid product fixture' },
+    });
+    expect(await rawContractRequest(controlToken, { ...seed, tenantId: randomUUID() })).toEqual({
+      status: 404,
+      body: { message: 'Tenant fixture not found' },
+    });
+    expect(await catalogClient.getProductStatus(secondProductId)).toBe(403);
+  });
+
+  await test.step('Create and independently verify a second valid owned product', async () => {
+    await controlClient.seedAdditionalProduct(tenant.tenantId, secondProductId, secondPrice);
+    expect(await catalogClient.getProduct(secondProductId)).toEqual({
+      id: secondProductId,
+      tenantId: tenant.tenantId,
+      priceInCents: secondPrice,
+    });
+    await expect(
+      controlClient.seedAdditionalProduct(tenant.tenantId, randomUUID(), secondPrice),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await databaseVerifier.ownedOrderCount(tenant.tenantId, secondProductId)).toBe(0);
+  });
+
+  const order =
+    await test.step('Submit concurrent retries and verify the exact creation and replay', async () => {
+      const [first, second] = await Promise.all([
+        rawContractRequest(tenant.buyerToken, operation),
+        rawContractRequest(tenant.buyerToken, operation),
+      ]);
+      expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 201]);
+      expect(first.body).toEqual(second.body);
+      const original = await buyerClient.createOrder(product.id, key);
+      expect(first.body).toEqual(original);
+      expect(original).toMatchObject({
+        productId: product.id,
+        tenantId: tenant.tenantId,
+        priceInCents: product.priceInCents,
+        status: 'pending',
+        paymentEvents: 0,
+      });
+      expect(await databaseVerifier.ownedOrderCount(tenant.tenantId, product.id)).toBe(1);
+      return original;
+    });
+
+  await test.step('Reject conflicting key reuse for a different valid product without side effects', async () => {
+    const mismatch = await rawContractRequest(tenant.buyerToken, {
+      ...operation,
+      productId: secondProductId,
+    });
+    expect(mismatch).toEqual({ status: 409, body: { message: 'Idempotency key already used' } });
+    expect(await buyerClient.getOrder(order.id)).toEqual(order);
+    expect(await databaseVerifier.ownedOrderCount(tenant.tenantId, product.id)).toBe(1);
+    expect(await databaseVerifier.ownedOrderCount(tenant.tenantId, secondProductId)).toBe(0);
+  });
+});
+
+test('ORD-2 an accepted order retains its original price after catalog repricing', async ({
+  buyerClient,
+  catalogClient,
+  databaseVerifier,
+  product,
+}) => {
+  const firstKey = randomUUID();
+  const repricedValue = product.priceInCents + 137;
+
+  const original = await test.step('Create an order at the original price', async () => {
+    const order = await buyerClient.createOrder(product.id, firstKey);
+    expect(order.priceInCents).toBe(product.priceInCents);
+    expect(await databaseVerifier.orderPrice(product.tenantId, order.id)).toBe(
+      product.priceInCents,
+    );
+    return order;
+  });
+
+  await test.step('Reprice the catalog and verify the stored order remains unchanged', async () => {
+    await catalogClient.updatePrice(product.id, repricedValue);
+    expect((await catalogClient.getProduct(product.id)).priceInCents).toBe(repricedValue);
+    expect(await buyerClient.getOrder(original.id)).toEqual(original);
+    const replay = await buyerClient.createOrder(product.id, firstKey);
+    expect(replay.priceInCents, 'ORD-2 immutable replay price').toBe(product.priceInCents);
+    expect(replay).toEqual(original);
+    expect(await databaseVerifier.orderPrice(product.tenantId, original.id)).toBe(
+      product.priceInCents,
+    );
+    expect(await databaseVerifier.ownedOrderCount(product.tenantId, product.id)).toBe(1);
+  });
+
+  await test.step('Create a distinct order at the new price while preserving both snapshots', async () => {
+    const next = await buyerClient.createOrder(product.id, randomUUID());
+    expect(next.id).not.toBe(original.id);
+    expect(next.priceInCents).toBe(repricedValue);
+    expect(await databaseVerifier.orderPrice(product.tenantId, original.id)).toBe(
+      product.priceInCents,
+    );
+    expect(await databaseVerifier.orderPrice(product.tenantId, next.id)).toBe(repricedValue);
+    expect(await databaseVerifier.ownedOrderCount(product.tenantId, product.id)).toBe(2);
   });
 });
