@@ -1,6 +1,7 @@
 import { appendFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runnerDescription } from './evidence-provenance.ts';
 import { mergedSummarySchema } from './report-metrics.ts';
 
 export function renderCiSummary(input: unknown, screened: boolean): string {
@@ -34,6 +35,11 @@ export function renderCiSummary(input: unknown, screened: boolean): string {
     '| Metric | Count |',
     '| --- | ---: |',
     ...counters.map(([label, value]) => `| ${label} | ${value} |`),
+    '',
+    '### Observed runner environments',
+    ...report.shardRunners.map(
+      ({ shard, runner }) => `- Shard ${shard}: ${runnerDescription(runner)}`,
+    ),
     '',
   ].join('\n');
 }

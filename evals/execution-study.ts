@@ -82,6 +82,7 @@ export async function runOfflineExecutionStudy(
   fixtureProvider: string;
   externalModelCalls: 0;
   modelApiSpendUsd: 0;
+  orderPolicy: 'alternate-by-task-and-repetition';
   runs: ExecutableReport[];
   aggregate: StudyArm[];
   passed: boolean;
@@ -91,11 +92,13 @@ export async function runOfflineExecutionStudy(
   const runs: ExecutableReport[] = [];
   for (let index = 0; index < count; index += 1) {
     runs.push(
-      await runExecutionComparison(executableFixtureProvider, runner, {
-        deadlineMs: 120_000,
-        providerCalls: 3,
-        outputBytes: 16_000,
-      }),
+      await runExecutionComparison(
+        executableFixtureProvider,
+        runner,
+        { deadlineMs: 120_000, providerCalls: 3, outputBytes: 16_000 },
+        undefined,
+        index % 2 === 0 ? 'single-first' : 'role-separated-first',
+      ),
     );
   }
   const first = runs[0];
@@ -122,6 +125,7 @@ export async function runOfflineExecutionStudy(
     fixtureProvider: first.modelId,
     externalModelCalls: 0,
     modelApiSpendUsd: 0,
+    orderPolicy: 'alternate-by-task-and-repetition',
     runs,
     aggregate: arms.map((arm) => summarizeArm(arm, runs)),
     passed:

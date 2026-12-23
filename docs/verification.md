@@ -1,5 +1,26 @@
 # Verification evidence
 
+## Verified mainline snapshot (PR #30)
+
+Main commit [`60cce8e`](https://github.com/gorpapyan/quality-engineering-lab/commit/60cce8e3696eb7d1f51273d90ceb2662e5212da0)
+contains the order-response and payment-webhook contract changes and exactly matches the reviewed
+tree `ccdb60f4e7554caa339d0c68d25b98cafdc5ee93`.
+The [main quality run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/50286265475)
+passed 152 framework, 94 agent, and 48 first-attempt integration checks (294 total). The two
+integration shards reconciled all 48 test identities and 22 registered risks. Eight controlled
+defects failed at their intended assertions. The independent SQL cleanup audit reported no
+test-owned rows after the integration run.
+
+The [main offline evaluation run](https://github.com/gorpapyan/quality-engineering-lab/actions/runs/50286265468)
+passed the required evaluation gate and the scripted 48-invocation study: 36 known-good passes,
+12 precise defect detections, and zero external model calls. To reproduce the executable study,
+check out the exact commit in a clean checkout, install the pinned dependencies with `npm ci`,
+and run `npm run eval:study -- --repeat 2` against the disposable lab.
+
+The optional browser compatibility job was skipped on this run. The cross-browser evidence
+linked below applies to its recorded release, not this main commit. This is a synthetic-lab
+snapshot, not a new release or evidence of live-model effectiveness.
+
 ## Verified mainline snapshot (PR #21)
 
 Main commit [`9c2aa17`](https://github.com/gorpapyan/quality-engineering-lab/commit/9c2aa17cea436ea1cff373005471a141cdfe31f0)

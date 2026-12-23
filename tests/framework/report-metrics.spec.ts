@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { mergeSummaries, summarizeReport } from '../../scripts/report-metrics.ts';
+import {
+  mergeFixtureSummaries,
+  observedRun,
+  observedRunner,
+} from './evidence-provenance.fixture.ts';
 
 type ObservedStatus = 'passed' | 'failed' | 'timedOut' | 'skipped' | 'interrupted';
 type Outcome = 'expected' | 'unexpected' | 'flaky' | 'skipped';
@@ -110,9 +115,9 @@ test('keeps skipped, absent, and unknown attempt status distinct from failures',
 });
 
 test('merges measured durations and exact identities regardless of shard ordering', () => {
-  const merged = mergeSummaries({ tests: [a, b] }, [cleanShard(2, b), cleanShard(1, a)]);
+  const merged = mergeFixtureSummaries({ tests: [a, b] }, [cleanShard(2, b), cleanShard(1, a)]);
   expect(merged).toMatchObject({
-    schemaVersion: 1,
+    schemaVersion: 2,
     gatePassed: true,
     expectedTests: 2,
     tests: 2,
@@ -130,7 +135,7 @@ test('merges measured durations and exact identities regardless of shard orderin
 });
 
 test('keeps inventory discrepancies in evidence but fails the gate', () => {
-  const merged = mergeSummaries({ tests: [a, b] }, [cleanShard(1, a), cleanShard(2, c)]);
+  const merged = mergeFixtureSummaries({ tests: [a, b] }, [cleanShard(1, a), cleanShard(2, c)]);
   expect(merged).toMatchObject({ gatePassed: false, missing: ['ui/b'], unexpected: ['ui/c'] });
 });
 
@@ -140,7 +145,7 @@ test('retry passes and global errors cannot make the gate green', () => {
       globalErrors: 1,
     }),
   );
-  const merged = mergeSummaries({ tests: [a, b] }, [cleanShard(1, a), recovered]);
+  const merged = mergeFixtureSummaries({ tests: [a, b] }, [cleanShard(1, a), recovered]);
   expect(merged).toMatchObject({
     gatePassed: false,
     firstAttemptPasses: 1,
@@ -153,7 +158,9 @@ test('an expected failure can be a Playwright expected outcome but is not a firs
   const expectedFailure = summarizeReport(
     report(2, [spec(b, 'expected', [observed(0, 'failed', 8, 1)], 'failed')]),
   );
-  expect(mergeSummaries({ tests: [a, b] }, [cleanShard(1, a), expectedFailure])).toMatchObject({
+  expect(
+    mergeFixtureSummaries({ tests: [a, b] }, [cleanShard(1, a), expectedFailure]),
+  ).toMatchObject({
     gatePassed: false,
     firstAttemptPasses: 1,
     failuresOrFlakes: 0,
@@ -187,16 +194,19 @@ test('rejects forged counters, outcomes, metrics and fields outside the artifact
   const two = cleanShard(2, b);
   const inventory = { tests: [a, b] };
   expect(() =>
-    mergeSummaries(inventory, [{ ...one, stats: { ...one.stats, expected: 3 } }, two]),
+    mergeFixtureSummaries(inventory, [{ ...one, stats: { ...one.stats, expected: 3 } }, two]),
   ).toThrow('counters disagree');
   expect(() =>
     summarizeReport(report(1, [spec(a, 'expected', [observed(0, 'failed', 3)])])),
   ).toThrow('outcome disagrees');
   expect(() =>
-    mergeSummaries(inventory, [{ ...one, metrics: { ...one.metrics, retryAttempts: 100 } }, two]),
+    mergeFixtureSummaries(inventory, [
+      { ...one, metrics: { ...one.metrics, retryAttempts: 100 } },
+      two,
+    ]),
   ).toThrow('metrics disagree');
   expect(() =>
-    mergeSummaries(inventory, [{ ...one, console: { text: protectedText } }, two]),
+    mergeFixtureSummaries(inventory, [{ ...one, console: { text: protectedText } }, two]),
   ).toThrow('invalid or unsupported schema');
 });
 
@@ -204,14 +214,14 @@ test('rejects absent, duplicate and inconsistent shard slots', () => {
   const inventory = { tests: [a, b] };
   const one = cleanShard(1, a);
   const two = cleanShard(2, b);
-  expect(() => mergeSummaries(inventory, [one])).toThrow('At least two');
+  expect(() => mergeFixtureSummaries(inventory, [one])).toThrow('At least two');
   expect(() =>
-    mergeSummaries(inventory, [one, { ...two, shard: { current: 2, total: 3 } }]),
+    mergeFixtureSummaries(inventory, [one, { ...two, shard: { current: 2, total: 3 } }]),
   ).toThrow('do not cover');
-  expect(() => mergeSummaries(inventory, [one, cleanShard(1, b)])).toThrow(
+  expect(() => mergeFixtureSummaries(inventory, [one, cleanShard(1, b)])).toThrow(
     'Duplicate shard coordinate',
   );
-  expect(() => mergeSummaries(inventory, [one, { ...two, shard: null }])).toThrow(
+  expect(() => mergeFixtureSummaries(inventory, [one, { ...two, shard: null }])).toThrow(
     'coordinates are missing',
   );
 });
@@ -219,12 +229,12 @@ test('rejects absent, duplicate and inconsistent shard slots', () => {
 test('rejects duplicate test identities within and across summaries or inventory', () => {
   const repeated = spec(a, 'expected', [observed(0, 'passed', 1)]);
   expect(() => summarizeReport(report(1, [repeated, repeated]))).toThrow('Duplicate test identity');
-  expect(() => mergeSummaries({ tests: [a, b] }, [cleanShard(1, a), cleanShard(2, a)])).toThrow(
-    'Duplicate test identity',
-  );
-  expect(() => mergeSummaries({ tests: [a, a] }, [cleanShard(1, a), cleanShard(2, b)])).toThrow(
-    'Duplicate test identity',
-  );
+  expect(() =>
+    mergeFixtureSummaries({ tests: [a, b] }, [cleanShard(1, a), cleanShard(2, a)]),
+  ).toThrow('Duplicate test identity');
+  expect(() =>
+    mergeFixtureSummaries({ tests: [a, a] }, [cleanShard(1, a), cleanShard(2, b)]),
+  ).toThrow('Duplicate test identity');
 });
 
 test('permits an empty correctly identified shard but never invents timings', () => {
@@ -234,5 +244,48 @@ test('permits an empty correctly identified shard but never invents timings', ()
     attemptsWithDuration: 0,
     attemptsWithoutDuration: 0,
   });
-  expect(mergeSummaries({ tests: [a] }, [cleanShard(1, a), empty]).gatePassed).toBe(true);
+  expect(mergeFixtureSummaries({ tests: [a] }, [cleanShard(1, a), empty]).gatePassed).toBe(true);
+});
+
+test('rejects a different run, attempt, commit, or tree even with the same inventory and counts', () => {
+  const inventory = { tests: [a, b] };
+  const run = observedRun(inventory.tests);
+  const first = { ...cleanShard(1, a), provenance: { run, runner: observedRunner } };
+  const second = cleanShard(2, b);
+  for (const different of [
+    observedRun(inventory.tests, '102'),
+    observedRun(inventory.tests, '101', '2'),
+    { ...run, sourceCommit: 'c'.repeat(40) },
+    { ...run, sourceTree: 'd'.repeat(40) },
+  ]) {
+    expect(() =>
+      mergeSummaries(inventory, [
+        first,
+        { ...second, provenance: { run: different, runner: observedRunner } },
+      ]),
+    ).toThrow('different run attempts');
+  }
+  expect(() => mergeSummaries(inventory, [first, second])).toThrow('provenance is missing');
+});
+
+test('validates independent discovery digest and current checkout and retains distinct shard environments', () => {
+  const inventory = { tests: [a, b] };
+  const run = observedRun([b, a]);
+  const changedRunner = { ...observedRunner, imageVersion: '20261218.2.0' };
+  const shards = [
+    { ...cleanShard(2, b), provenance: { run, runner: changedRunner } },
+    { ...cleanShard(1, a), provenance: { run, runner: observedRunner } },
+  ];
+  expect(mergeSummaries(inventory, shards, run)).toMatchObject({
+    run,
+    shardRunners: [
+      { shard: 1, runner: observedRunner },
+      { shard: 2, runner: changedRunner },
+    ],
+    gatePassed: true,
+  });
+  expect(() => mergeSummaries({ tests: [a, c] }, shards)).toThrow('independent discovery');
+  expect(() => mergeSummaries(inventory, shards, observedRun(inventory.tests, '102'))).toThrow(
+    'current run and checkout',
+  );
 });
