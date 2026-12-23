@@ -4,13 +4,17 @@ CI compares the expected integration test inventory from Playwright discovery wi
 
 ```sh
 # Use a clean, committed checkout and one fresh v4 ID per complete run.
+# Keep private discovery, reports, and summaries under the ignored .qe/ directory.
 export QE_EVIDENCE_RUN_ID="$(node -p "require('node:crypto').randomUUID()")"
-node --import tsx scripts/test-inventory.ts discovery.json inventory.json
-node --import tsx scripts/summarize-report.ts shard-1-results.json shard-1-summary.json inventory.json
-node --import tsx scripts/summarize-report.ts shard-2-results.json shard-2-summary.json inventory.json
-node --import tsx scripts/merge-summaries.ts merged.json inventory.json shard-1-summary.json shard-2-summary.json
+node --import tsx scripts/test-inventory.ts .qe/discovery.json .qe/inventory.json
+node --import tsx scripts/summarize-report.ts .qe/shard-1-results.json .qe/shard-1-summary.json .qe/inventory.json
+node --import tsx scripts/summarize-report.ts .qe/shard-2-results.json .qe/shard-2-summary.json .qe/inventory.json
+node --import tsx scripts/merge-summaries.ts .qe/merged.json .qe/inventory.json .qe/shard-1-summary.json .qe/shard-2-summary.json
 ```
 
+Local summarization and merging reject tracked changes and non-ignored untracked files. They also
+reject untracked files in Lab source and test directories even when ignored. This check runs at
+capture time; keep the checkout unchanged throughout discovery, execution, and summary generation.
 Use artifacts from the same checkout and complete run attempt. Each shard carries the checked-out
 Git commit and tree, a digest of canonical discovered identities, and a GitHub run/attempt or local
 run UUID. The merge command binds these to the current checkout and independent discovery, rejects

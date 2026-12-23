@@ -20,15 +20,52 @@ function gitObject(ref: 'HEAD' | 'HEAD^{tree}'): string {
   }).trim();
 }
 
+/** Refuse to attribute local evidence to HEAD when source files are not committed. */
+export function assertCleanLocalEvidenceCheckout(cwd = process.cwd()): void {
+  try {
+    execFileSync('git', ['diff', 'HEAD', '--quiet', '--'], {
+      cwd,
+      timeout: 5000,
+      stdio: 'ignore',
+    });
+  } catch {
+    throw new Error('Local evidence requires an unchanged committed checkout.');
+  }
+
+  const untracked = (args: string[]): Buffer =>
+    execFileSync('git', ['ls-files', '--others', '--directory', '-z', ...args], {
+      cwd,
+      timeout: 5000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+
+  // Check ignored files in source directories too: Git ignore does not affect test discovery.
+  if (
+    untracked(['--exclude-standard']).length > 0 ||
+    untracked([
+      '--',
+      'agents',
+      'apps',
+      'config',
+      'contracts',
+      'evals',
+      'infra',
+      'lint',
+      'scripts',
+      'src',
+      'tests',
+    ]).length > 0
+  ) {
+    throw new Error('Local evidence requires a checkout without untracked source or files.');
+  }
+}
+
 /** Bind artifacts to the checked-out commit, not to a caller's claim about what CI tested. */
 export function captureRunProvenance(inventoryInput: unknown): RunProvenance {
   const inventory = inventorySchema.parse(inventoryInput);
   const hosted = process.env.GITHUB_ACTIONS === 'true';
   if (!hosted) {
-    execFileSync('git', ['diff', 'HEAD', '--quiet', '--'], {
-      timeout: 5000,
-      stdio: 'ignore',
-    });
+    assertCleanLocalEvidenceCheckout();
   }
   return runProvenanceSchema.parse({
     execution: hosted
