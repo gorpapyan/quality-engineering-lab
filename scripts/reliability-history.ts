@@ -3,9 +3,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { isAllowedPublicArtifact } from './artifact-policy.ts';
+import { executionKey, type RunProvenance } from './evidence-provenance.ts';
 import { ReportingError, validateMergedSummary } from './report-metrics.ts';
 
 type Run = Readonly<{
+  provenance: RunProvenance;
+  shardRunners: ReturnType<typeof validateMergedSummary>['shardRunners'];
   gatePassed: boolean;
   expectedTests: number;
   firstAttemptPasses: number;
@@ -24,16 +27,20 @@ type Run = Readonly<{
 }>;
 
 export function buildReliabilityHistory(inputs: readonly unknown[]): {
-  schemaVersion: 1;
+  schemaVersion: 2;
   runs: Run[];
   rollup: { gatePasses: number; expectedTestExecutions: number; firstAttemptPassRate: number };
 } {
   if (inputs.length < 2 || inputs.length > 100) {
     throw new ReportingError('Provide two to 100 chronological merged summaries');
   }
+  const seen = new Set<string>();
   const runs = inputs.map((input): Run => {
     if (!isAllowedPublicArtifact(input)) throw new ReportingError('Historical input not screened');
     const report = validateMergedSummary(input);
+    const key = executionKey(report.run.execution);
+    if (seen.has(key)) throw new ReportingError('Duplicate historical run attempt');
+    seen.add(key);
     const firstAttemptPasses =
       report.firstAttemptPasses -
       report.testsById.filter(
@@ -42,6 +49,8 @@ export function buildReliabilityHistory(inputs: readonly unknown[]): {
           row.attempts[0]?.status === 'passed',
       ).length;
     return {
+      provenance: report.run,
+      shardRunners: report.shardRunners,
       gatePassed: report.gatePassed,
       expectedTests: report.expectedTests,
       firstAttemptPasses,
@@ -63,7 +72,7 @@ export function buildReliabilityHistory(inputs: readonly unknown[]): {
   });
   const expectedTestExecutions = runs.reduce((sum, run) => sum + run.expectedTests, 0);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     runs,
     rollup: {
       gatePasses: runs.filter((run) => run.gatePassed).length,

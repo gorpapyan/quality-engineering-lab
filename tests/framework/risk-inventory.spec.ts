@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 import { isAllowedPublicArtifact } from '../../scripts/artifact-policy.ts';
-import { mergeSummaries, summarizeReport } from '../../scripts/report-metrics.ts';
+import { summarizeReport } from '../../scripts/report-metrics.ts';
+import { mergeFixtureSummaries } from './evidence-provenance.fixture.ts';
 import {
   appendRiskEvidence,
   createRiskReport,
@@ -252,7 +253,7 @@ test('only exact green merged identities upgrade an execution claim', () => {
     manifest,
     report(discoverOne(), discoverOne('CAT-1 distinct second assertion', second)),
   );
-  const good = mergeSummaries({ tests: result.tests }, [
+  const good = mergeFixtureSummaries({ tests: result.tests }, [
     cleanShard(1, first),
     cleanShard(2, second),
   ]);
@@ -260,7 +261,7 @@ test('only exact green merged identities upgrade an execution claim', () => {
     integration: { firstAttemptPasses: 2, riskIds: ['CAT-1'] },
   });
   const alternate = 'e'.repeat(20) + '-' + 'f'.repeat(20);
-  const wrong = mergeSummaries(
+  const wrong = mergeFixtureSummaries(
     {
       tests: [
         { id: first, project: 'api' },

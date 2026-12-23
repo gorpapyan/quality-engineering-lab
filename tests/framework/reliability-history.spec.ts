@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { validateQuarantine } from '../../scripts/quarantine-policy.ts';
 import { buildReliabilityHistory } from '../../scripts/reliability-history.ts';
-import { mergeSummaries, summarizeReport } from '../../scripts/report-metrics.ts';
+import { summarizeReport } from '../../scripts/report-metrics.ts';
+import { mergeFixtureSummaries } from './evidence-provenance.fixture.ts';
 
 const id = (character: string): string => `${character.repeat(20)}-${character.repeat(20)}`;
 const a = { project: 'api', id: id('a') };
@@ -50,7 +51,7 @@ function shard(current: number, identity: typeof a, retry = false) {
   });
 }
 
-const good = () => mergeSummaries({ tests: [a, b] }, [shard(1, a), shard(2, b)]);
+const good = () => mergeFixtureSummaries({ tests: [a, b] }, [shard(1, a), shard(2, b)]);
 const now = new Date('2026-12-20T12:00:00Z');
 const entry = {
   ...a,
@@ -63,9 +64,13 @@ const entry = {
 const manifest = (tests: unknown[]) => ({ schemaVersion: 1, tests });
 
 test('aggregates comparable observations using the required inventory denominator', () => {
-  const incomplete = mergeSummaries({ tests: [a, b] }, [shard(1, a, true), shard(2, c)]);
+  const incomplete = mergeFixtureSummaries(
+    { tests: [a, b] },
+    [shard(1, a, true), shard(2, c)],
+    '102',
+  );
   expect(buildReliabilityHistory([good(), incomplete])).toMatchObject({
-    schemaVersion: 1,
+    schemaVersion: 2,
     runs: [
       { gatePassed: true, expectedTests: 2, firstAttemptPassRate: 1, maxShardWallDurationMs: 300 },
       {
@@ -100,7 +105,7 @@ test('rejects unsafe historical metadata and internally inconsistent outcomes', 
 });
 
 test('valid triage-only record cannot turn a retried result green', () => {
-  const flaky = mergeSummaries({ tests: [a, b] }, [shard(1, a, true), shard(2, b)]);
+  const flaky = mergeFixtureSummaries({ tests: [a, b] }, [shard(1, a, true), shard(2, b)]);
   expect(validateQuarantine(manifest([entry]), [a, b], now)).toBe(1);
   expect(flaky.gatePassed).toBe(false);
   expect(flaky.metrics.recoveredToPass).toBe(1);
@@ -119,4 +124,34 @@ test('rejects missing owners, issues, expiry and stale inventory references', ()
     expect(() => validateQuarantine(manifest([row]), [a, b], now)).toThrow();
   }
   expect(() => validateQuarantine(manifest([entry, entry]), [a, b], now)).toThrow('duplicate');
+});
+
+test('counts distinct attempts with identical outcomes, but rejects duplicate attempts even with different source', () => {
+  const first = good();
+  const rerun = mergeFixtureSummaries({ tests: [a, b] }, [shard(1, a), shard(2, b)], '101', '2');
+  expect(buildReliabilityHistory([first, rerun]).rollup).toEqual({
+    gatePasses: 2,
+    expectedTestExecutions: 4,
+    firstAttemptPassRate: 1,
+  });
+  expect(() => buildReliabilityHistory([first, first])).toThrow('Duplicate historical run attempt');
+  expect(() =>
+    buildReliabilityHistory([
+      first,
+      { ...first, run: { ...first.run, sourceCommit: 'c'.repeat(40) } },
+    ]),
+  ).toThrow('Duplicate historical run attempt');
+});
+
+test('requires a versioned inventory digest and does not treat legacy evidence as a fresh observation', () => {
+  const first = good();
+  expect(() =>
+    buildReliabilityHistory([
+      first,
+      { ...first, run: { ...first.run, inventorySha256: '0'.repeat(64) } },
+    ]),
+  ).toThrow('Historical inventory digest disagrees');
+  expect(() => buildReliabilityHistory([first, { ...first, schemaVersion: 1 }])).toThrow(
+    'not screened',
+  );
 });
