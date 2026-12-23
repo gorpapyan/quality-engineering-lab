@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { declarativePlanSchema, declarativeStepSchema } from './executable-plan.ts';
 import type { DeclarativePlan, DeclarativeStep, DefectName } from './executable-plan.ts';
 import { scoreTestEvidence } from './quality-score.ts';
-import type { Outcome } from './quality-score.ts';
+import { executionOutcomeSchema, incomplete } from './executable-outcome.ts';
+import type { ExecutionOutcome } from './executable-outcome.ts';
 
 export type ExecutionArm = 'single' | 'role-separated';
 export type ExecutableRequest = {
@@ -22,7 +23,7 @@ export type ExecutionRunner = (
   plan: DeclarativePlan,
   defect: DefectName | undefined,
   signal: AbortSignal,
-) => Promise<Outcome>;
+) => Promise<ExecutionOutcome>;
 
 const caseSchema = z
   .strictObject({
@@ -158,16 +159,6 @@ const analysisSchema = z.strictObject({
   risk: z.string().trim().min(1).max(500),
 });
 const reviewSchema = z.strictObject({ accepted: z.boolean() });
-const outcomeSchema = z.discriminatedUnion('status', [
-  z.strictObject({ status: z.literal('passed') }),
-  z.strictObject({ status: z.literal('skipped') }),
-  z.strictObject({
-    status: z.literal('failed'),
-    observedFailureId: z
-      .enum(['replay-id', 'payment-effects', 'order-status', 'db-payment'])
-      .optional(),
-  }),
-]);
 const limitsSchema = z.strictObject({
   deadlineMs: z.int().positive().max(180_000),
   providerCalls: z.int().min(1).max(3),
@@ -176,16 +167,35 @@ const limitsSchema = z.strictObject({
 type Limits = z.infer<typeof limitsSchema>;
 const defaults: Limits = { deadlineMs: 60_000, providerCalls: 3, outputBytes: 16_000 };
 
+type RowNote =
+  | 'deadline'
+  | 'provider-call-budget'
+  | 'provider-output-budget'
+  | 'provider-error'
+  | 'invalid-provider-output'
+  | 'ungrounded-analysis'
+  | 'required-behavior-missing'
+  | 'invalid-plan'
+  | 'invalid-review'
+  | 'candidate-not-reviewed'
+  | 'execution-evidence-incomplete'
+  | 'execution-error';
+class ComparisonStop extends Error {
+  constructor(readonly reason: RowNote) {
+    super(reason);
+  }
+}
+
 export type ExecutionRow = {
   taskId: string;
   arm: ExecutionArm;
   candidate: 'valid' | 'rejected' | 'not-produced';
-  knownGood: Outcome | null;
-  repetitions: Outcome[];
-  seededDefect: Outcome | null;
+  knownGood: ExecutionOutcome | null;
+  repetitions: ExecutionOutcome[];
+  seededDefect: ExecutionOutcome | null;
   passed: boolean;
   preciseDetection: boolean;
-  note: string | null;
+  note: RowNote | null;
   elapsedMs: number;
   providerCalls: number;
   runnerCalls: number;
@@ -228,12 +238,12 @@ async function runArm(
   const control = new AbortController();
   const deadlineAt = start + limits.deadlineMs;
   const assertWithinDeadline = (): void => {
-    if (performance.now() >= deadlineAt) throw new Error('deadline');
+    if (performance.now() >= deadlineAt) throw new ComparisonStop('deadline');
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error('deadline'));
+      reject(new ComparisonStop('deadline'));
       control.abort();
     }, limits.deadlineMs);
   });
@@ -254,14 +264,25 @@ async function runArm(
 
   let outputBytes = 0;
   const invoke = async (request: Omit<ExecutableRequest, 'requirement'>): Promise<unknown> => {
-    if (row.providerCalls >= limits.providerCalls) throw new Error('provider-call-budget');
+    if (row.providerCalls >= limits.providerCalls) throw new ComparisonStop('provider-call-budget');
     const scopedRequest = structuredClone({ requirement: task.requirement, ...request });
     assertWithinDeadline();
     row.providerCalls += 1;
-    const result = await Promise.race([provider.propose(scopedRequest, control.signal), timeout]);
-    outputBytes += Buffer.byteLength(JSON.stringify(result) ?? '', 'utf8');
+    const proposed = (async (): Promise<unknown> => {
+      try {
+        return await provider.propose(scopedRequest, control.signal);
+      } catch {
+        throw new ComparisonStop('provider-error');
+      }
+    })();
+    const result = await Promise.race([proposed, timeout]);
+    try {
+      outputBytes += Buffer.byteLength(JSON.stringify(result) ?? '', 'utf8');
+    } catch {
+      throw new ComparisonStop('invalid-provider-output');
+    }
     assertWithinDeadline();
-    if (outputBytes > limits.outputBytes) throw new Error('provider-output-budget');
+    if (outputBytes > limits.outputBytes) throw new ComparisonStop('provider-output-budget');
     return result;
   };
   try {
@@ -287,27 +308,28 @@ async function runArm(
       const reviewed = reviewSchema.safeParse(await invoke({ role: 'reviewer', plan }));
       if (!reviewed.success || !reviewed.data.accepted) {
         row.candidate = 'rejected';
-        row.note = 'candidate-not-reviewed';
+        row.note = reviewed.success ? 'candidate-not-reviewed' : 'invalid-review';
         return row;
       }
     }
     row.candidate = 'valid';
-    const run = async (defect?: DefectName): Promise<Outcome> => {
+    const run = async (defect?: DefectName): Promise<ExecutionOutcome> => {
       const candidate = structuredClone(plan);
       assertWithinDeadline();
       row.runnerCalls += 1;
-      const raw = await Promise.race([runner(candidate, defect, control.signal), timeout]);
-      assertWithinDeadline();
-      const outcome = outcomeSchema.safeParse(raw);
-      if (!outcome.success) throw new Error('invalid-runner-outcome');
-      if (outcome.data.status !== 'failed') return outcome.data;
-      return outcome.data.observedFailureId === undefined
-        ? { status: 'failed' }
-        : { status: 'failed', observedFailureId: outcome.data.observedFailureId };
+      try {
+        const raw = await Promise.race([runner(candidate, defect, control.signal), timeout]);
+        if (performance.now() >= deadlineAt) return incomplete('deadline');
+        const outcome = executionOutcomeSchema.safeParse(raw);
+        return outcome.success ? outcome.data : incomplete('invalid-evidence');
+      } catch {
+        return incomplete(performance.now() >= deadlineAt ? 'deadline' : 'infrastructure');
+      }
     };
 
     row.knownGood = await run();
-    row.repetitions.push(await run(), await run());
+    row.repetitions.push(await run());
+    row.repetitions.push(await run());
     row.seededDefect = await run(task.rubric.defect);
     const score = scoreTestEvidence({
       knownGood: row.knownGood,
@@ -321,17 +343,11 @@ async function runArm(
     if (!row.passed) row.note = 'execution-evidence-incomplete';
     return row;
   } catch (error: unknown) {
-    const allowed = [
-      'deadline',
-      'provider-call-budget',
-      'provider-output-budget',
-      'invalid-runner-outcome',
-    ];
     row.note =
       performance.now() >= deadlineAt
         ? 'deadline'
-        : error instanceof Error && allowed.includes(error.message)
-          ? error.message
+        : error instanceof ComparisonStop
+          ? error.reason
           : 'execution-error';
     return row;
   } finally {
@@ -361,6 +377,7 @@ export async function runExecutionComparison(
   runner: ExecutionRunner,
   options: Limits = defaults,
   externalDataset?: unknown,
+  startOrder: 'single-first' | 'role-separated-first' = 'single-first',
 ): Promise<ExecutableReport> {
   const limits = limitsSchema.parse(options);
   const external =
@@ -371,8 +388,10 @@ export async function runExecutionComparison(
     : 'executable-lab-v1';
   const rows: ExecutionRow[] = [];
   for (const [index, task] of tasks.entries()) {
-    const arms: ExecutionArm[] =
-      index % 2 === 0 ? ['single', 'role-separated'] : ['role-separated', 'single'];
+    const singleFirst = (index % 2 === 0) === (startOrder === 'single-first');
+    const arms: ExecutionArm[] = singleFirst
+      ? ['single', 'role-separated']
+      : ['role-separated', 'single'];
     for (const arm of arms) rows.push(await runArm(arm, task, provider, runner, limits));
   }
   return {

@@ -15,7 +15,7 @@ const correctRunner: ExecutionRunner = (_plan, defect) =>
     defect ? { status: 'failed', observedFailureId: failureIds[defect] } : { status: 'passed' },
   );
 const crashRunner: ExecutionRunner = (_plan, defect) =>
-  Promise.resolve(defect ? { status: 'failed' } : { status: 'passed' });
+  Promise.resolve(defect ? { status: 'skipped', reason: 'infrastructure' } : { status: 'passed' });
 
 test('two scripted repetitions preserve each task and execution denominator', async () => {
   const study = await runOfflineExecutionStudy(correctRunner, 2, source);
@@ -55,6 +55,32 @@ test('two scripted repetitions preserve each task and execution denominator', as
       samplePassCounts: [3, 3],
       samplePassRateVariance: 0,
     },
+  ]);
+});
+
+test('each repeated task swaps which arm runs first and retains observed order', async () => {
+  const study = await runOfflineExecutionStudy(correctRunner, 3, source);
+  expect(study.orderPolicy).toBe('alternate-by-task-and-repetition');
+  const [first, second, third] = study.runs.map((run) =>
+    run.rows.map(({ taskId, arm }) => ({ taskId, arm })),
+  );
+  expect(first).toEqual(third);
+  expect(first?.map(({ taskId }) => taskId)).toEqual(second?.map(({ taskId }) => taskId));
+  expect(first?.map(({ arm }) => arm)).toEqual([
+    'single',
+    'role-separated',
+    'role-separated',
+    'single',
+    'single',
+    'role-separated',
+  ]);
+  expect(second?.map(({ arm }) => arm)).toEqual([
+    'role-separated',
+    'single',
+    'single',
+    'role-separated',
+    'role-separated',
+    'single',
   ]);
 });
 

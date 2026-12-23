@@ -49,12 +49,15 @@ test('trusted runner refuses invalid, cancelled and external requests before res
   const supported = process.platform !== 'win32';
   expect(observed).toEqual({
     admitted: supported,
-    invalid: { status: 'skipped' },
-    unsupportedDefect: { status: 'skipped' },
-    cancelled: { status: 'skipped' },
-    external: { status: 'skipped' },
+    invalid: {
+      status: 'skipped',
+      reason: supported ? 'invalid-plan' : 'invalid-runner-configuration',
+    },
+    unsupportedDefect: { status: 'skipped', reason: 'invalid-runner-configuration' },
+    cancelled: { status: 'skipped', reason: 'cancelled' },
+    external: { status: 'skipped', reason: 'invalid-runner-configuration' },
     inheritedDatabaseAdmitted: false,
-    inheritedDatabase: { status: 'skipped' },
+    inheritedDatabase: { status: 'skipped', reason: 'invalid-runner-configuration' },
     restoredAdmission: supported,
     reservations: 0,
   });
