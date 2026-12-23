@@ -54,7 +54,7 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-playwright": "2.12.2",
     "prettier": "3.10.3",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0"
   }
