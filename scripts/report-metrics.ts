@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
+import {
+  digestInventory,
+  runProvenanceSchema,
+  runnerEvidenceSchema,
+  type RunProvenance,
+} from './evidence-provenance.ts';
 import { identitySchema, inventorySchema, verifyInventory } from './test-inventory.ts';
 
 const count = z.int().nonnegative();
@@ -61,7 +67,8 @@ const metricsSchema = z.strictObject({
   }),
 });
 export const shardSummarySchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
+  provenance: z.strictObject({ run: runProvenanceSchema, runner: runnerEvidenceSchema }).nullable(),
   shard: shardSchema.nullable(),
   stats: statsSchema,
   globalErrors: count,
@@ -73,7 +80,7 @@ type Attempt = z.infer<typeof attemptSchema>;
 type Row = z.infer<typeof rowsSchema>[number];
 type Stats = z.infer<typeof statsSchema>;
 type Metrics = z.infer<typeof metricsSchema>;
-type Summary = z.infer<typeof shardSummarySchema>;
+export type ShardSummary = z.infer<typeof shardSummarySchema>;
 
 const rawAttempt = z.object({
   retry: count,
@@ -241,7 +248,10 @@ function computeMetrics(tests: Row[], globalErrors: number): Metrics {
   return counts;
 }
 
-export function summarizeReport(input: unknown): Summary {
+export function summarizeReport(
+  input: unknown,
+  provenance: ShardSummary['provenance'] = null,
+): ShardSummary {
   const report = validate(rawReport, input, 'Playwright report');
   const tests = extract(report.suites);
   validateRows(tests, report.stats);
@@ -249,7 +259,8 @@ export function summarizeReport(input: unknown): Summary {
   return validate(
     shardSummarySchema,
     {
-      schemaVersion: 1,
+      schemaVersion: 2,
+      provenance,
       shard: report.config.shard,
       stats: report.stats,
       globalErrors,
@@ -261,7 +272,8 @@ export function summarizeReport(input: unknown): Summary {
 }
 
 export const mergedSummarySchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
+  run: runProvenanceSchema,
   expectedTests: count,
   tests: count,
   firstAttemptPasses: count,
@@ -273,27 +285,47 @@ export const mergedSummarySchema = z.strictObject({
   shardWallDurationsMs: z.array(
     z.strictObject({ shard: z.int().positive(), durationMs: duration }),
   ),
+  shardRunners: z.array(
+    z.strictObject({ shard: z.int().positive(), runner: runnerEvidenceSchema }),
+  ),
   metrics: metricsSchema,
   gatePassed: z.boolean(),
 });
 type MergeResult = z.infer<typeof mergedSummarySchema>;
 
-export function mergeSummaries(inventoryInput: unknown, inputs: unknown[]): MergeResult {
+export function mergeSummaries(
+  inventoryInput: unknown,
+  inputs: unknown[],
+  expectedRun?: RunProvenance,
+): MergeResult {
   const inventory = validate(inventorySchema, inventoryInput, 'Expected test inventory');
   if (inputs.length < 2) throw new ReportingError('At least two shard summaries are required');
   const summaries = inputs.map((input, index) =>
     validate(shardSummarySchema, input, `Shard summary ${index + 1}`),
   );
+  const run = summaries[0]?.provenance?.run;
+  if (!run || summaries.some((summary) => !isDeepStrictEqual(summary.provenance?.run, run))) {
+    throw new ReportingError('Shard provenance is missing or comes from different run attempts');
+  }
+  if (run.inventorySha256 !== digestInventory(inventory.tests)) {
+    throw new ReportingError('Shard inventory digest disagrees with independent discovery');
+  }
+  if (expectedRun && !isDeepStrictEqual(run, expectedRun)) {
+    throw new ReportingError('Shard provenance disagrees with the current run and checkout');
+  }
   const shards = new Set<number>();
+  const shardRunners: MergeResult['shardRunners'] = [];
   const shardWallDurationsMs: MergeResult['shardWallDurationsMs'] = [];
-  for (const { shard, tests, stats, metrics, globalErrors } of summaries) {
+  for (const { shard, provenance, tests, stats, metrics, globalErrors } of summaries) {
     if (!shard || shard.total !== summaries.length) {
       throw new ReportingError(
         'Shard coordinates are missing or do not cover the declared shard total',
       );
     }
     if (shards.has(shard.current)) throw new ReportingError('Duplicate shard coordinate');
+    if (!provenance) throw new ReportingError('Shard runner provenance is missing');
     shards.add(shard.current);
+    shardRunners.push({ shard: shard.current, runner: provenance.runner });
     shardWallDurationsMs.push({ shard: shard.current, durationMs: stats.duration });
     validateRows(tests, stats);
     if (!isDeepStrictEqual(metrics, computeMetrics(tests, globalErrors))) {
@@ -324,7 +356,8 @@ export function mergeSummaries(inventoryInput: unknown, inputs: unknown[]): Merg
   return validate(
     mergedSummarySchema,
     {
-      schemaVersion: 1,
+      schemaVersion: 2,
+      run,
       expectedTests: inventory.tests.length,
       tests: tests.length,
       firstAttemptPasses: metrics.firstAttempt.passed,
@@ -335,6 +368,7 @@ export function mergeSummaries(inventoryInput: unknown, inputs: unknown[]): Merg
         (a, b) => a.project.localeCompare(b.project) || a.id.localeCompare(b.id),
       ),
       shardWallDurationsMs: shardWallDurationsMs.sort((a, b) => a.shard - b.shard),
+      shardRunners: shardRunners.sort((a, b) => a.shard - b.shard),
       metrics,
       gatePassed,
     },
@@ -364,6 +398,8 @@ export function validateMergedSummary(input: unknown): MergeResult {
     metrics.retryAttempts === 0;
   if (
     report.shardWallDurationsMs.length < 2 ||
+    report.shardRunners.length !== report.shardWallDurationsMs.length ||
+    report.shardRunners.some(({ shard }, index) => shard !== index + 1) ||
     report.shardWallDurationsMs.some(({ shard }, index) => shard !== index + 1) ||
     expectedTests === 0 ||
     report.tests !== rows.length ||
@@ -379,6 +415,17 @@ export function validateMergedSummary(input: unknown): MergeResult {
     [...unexpected].some((key) => !observed.has(key))
   ) {
     throw new ReportingError('Historical summary disagrees with observed evidence');
+  }
+  const expected = rows.filter(({ project, id }) => !unexpected.has(`${project}/${id}`));
+  const missingRows = [...missing].map((key) => {
+    const [project, id, ...extra] = key.split('/');
+    if (!project || !id || extra.length) {
+      throw new ReportingError('Historical summary disagrees with observed evidence');
+    }
+    return { project, id };
+  });
+  if (report.run.inventorySha256 !== digestInventory([...expected, ...missingRows])) {
+    throw new ReportingError('Historical inventory digest disagrees with observed evidence');
   }
   return report;
 }

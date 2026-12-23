@@ -1,6 +1,7 @@
 import { expect, test, type TestInfo } from '@playwright/test';
 import { isAllowedPublicArtifact } from '../../scripts/artifact-policy.ts';
 import { summarizeReport } from '../../scripts/report-metrics.ts';
+import { observedRun, observedRunner } from './evidence-provenance.fixture.ts';
 
 import {
   annotateBusinessAttempt,
@@ -98,39 +99,43 @@ test('records attachment unavailability without masking the original failure', a
 
 test('keeps annotations, step text and attachment bytes out of public summaries', () => {
   const id = 'aaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbb';
-  const summary = summarizeReport({
-    config: { shard: { current: 1, total: 2 } },
-    stats: { duration: 1, expected: 0, unexpected: 1, flaky: 0, skipped: 0 },
-    errors: [],
-    suites: [
-      {
-        specs: [
-          {
-            id,
-            tests: [
-              {
-                projectName: 'api',
-                status: 'unexpected',
-                expectedStatus: 'passed',
-                annotations: [{ type: 'qe-attempt', description: 'private identity' }],
-                results: [
-                  {
-                    retry: 0,
-                    status: 'failed',
-                    duration: 1,
-                    errors: [{ message: 'private original failure' }],
-                    steps: [{ title: 'private step value' }],
-                    attachments: [{ name: 'qe-failure-diagnostics', body: 'private attachment' }],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  });
+  const summary = summarizeReport(
+    {
+      config: { shard: { current: 1, total: 2 } },
+      stats: { duration: 1, expected: 0, unexpected: 1, flaky: 0, skipped: 0 },
+      errors: [],
+      suites: [
+        {
+          specs: [
+            {
+              id,
+              tests: [
+                {
+                  projectName: 'api',
+                  status: 'unexpected',
+                  expectedStatus: 'passed',
+                  annotations: [{ type: 'qe-attempt', description: 'private identity' }],
+                  results: [
+                    {
+                      retry: 0,
+                      status: 'failed',
+                      duration: 1,
+                      errors: [{ message: 'private original failure' }],
+                      steps: [{ title: 'private step value' }],
+                      attachments: [{ name: 'qe-failure-diagnostics', body: 'private attachment' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    { run: observedRun([{ id, project: 'api' }]), runner: observedRunner },
+  );
   expect(isAllowedPublicArtifact(summary)).toBe(true);
+  expect(isAllowedPublicArtifact({ ...summary, provenance: null })).toBe(false);
   expect(JSON.stringify(summary)).not.toMatch(/private|qe-attempt|qe-failure-diagnostics/u);
   expect(summary.tests).toEqual([
     {
