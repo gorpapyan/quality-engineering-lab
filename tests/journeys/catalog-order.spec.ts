@@ -12,13 +12,13 @@ test('JOURNEY-1 merchant price change is reflected in a paid buyer order', async
   const priceInCents = 3243;
   await catalogPage.updatePrice(product.id, priceInCents);
   await expect(catalogPage.price).toHaveText(expectedUsd(priceInCents));
-  const order = await checkoutWorkflow.placeAndReportPayment(
+  const receipt = await checkoutWorkflow.placeAndReportPayment(
     product.id,
     randomUUID(),
     randomUUID(),
     'paid',
   );
-  expect(order.priceInCents).toBe(priceInCents);
-  const paid = await buyerClient.getOrder(order.id);
+  expect(receipt.creationPriceInCents).toBe(priceInCents);
+  const paid = await buyerClient.getOrder(receipt.orderId);
   expect(paid).toMatchObject({ status: 'paid', priceInCents, paymentEvents: 1 });
 });
