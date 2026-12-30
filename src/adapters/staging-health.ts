@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { releaseAfter } from '../core/resource.js';
+
 export type StagingTarget = Readonly<{ origin: string; timeoutMs: number }>;
 
 function parseOrigin(value: string | undefined): string {
@@ -84,21 +86,27 @@ export async function checkStagingHealth(
     timeout: target.timeoutMs,
     ignoreHTTPSErrors: false,
   });
-  try {
-    const response = await context.get('/health', { maxRedirects: 0 });
-    try {
-      if (response.status() !== 200) return { status: response.status(), healthy: false };
-      let body: unknown;
-      try {
-        body = await response.json();
-      } catch {
-        return { status: response.status(), healthy: false };
-      }
-      return { status: response.status(), healthy: healthSchema.safeParse(body).success };
-    } finally {
-      await response.dispose();
-    }
-  } finally {
-    await context.dispose();
-  }
+
+  return releaseAfter(
+    async () => {
+      const response = await context.get('/health', { maxRedirects: 0 });
+      return releaseAfter(
+        async () => {
+          const status = response.status();
+          if (status !== 200) return { status, healthy: false };
+          let body: unknown;
+          try {
+            body = await response.json();
+          } catch {
+            return { status, healthy: false };
+          }
+          return { status, healthy: healthSchema.safeParse(body).success };
+        },
+        () => response.dispose(),
+        () => new Error('Staging health response cleanup failed'),
+      );
+    },
+    () => context.dispose(),
+    () => new Error('Staging health context cleanup failed'),
+  );
 }

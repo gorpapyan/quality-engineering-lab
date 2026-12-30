@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readStagingTarget } from '../../src/adapters/staging-health.ts';
+import { checkStagingHealth, readStagingTarget } from '../../src/adapters/staging-health.ts';
 
 const approved = {
   QE_STAGING_MODE: 'read-only',
@@ -34,7 +34,6 @@ test('staging adapter prohibits credentials, non-HTTPS and arbitrary paths', () 
 });
 
 test('read-only health adapter uses a fixed GET, rejects redirects and releases its resources', async () => {
-  const { checkStagingHealth } = await import('../../src/adapters/staging-health.ts');
   const calls: string[] = [];
   const result = await checkStagingHealth(
     {
@@ -71,7 +70,6 @@ test('read-only health adapter uses a fixed GET, rejects redirects and releases 
 });
 
 test('read-only health adapter rejects non-contract data even with HTTP 200', async () => {
-  const { checkStagingHealth } = await import('../../src/adapters/staging-health.ts');
   const result = await checkStagingHealth(
     {
       newContext: () =>
@@ -88,4 +86,55 @@ test('read-only health adapter rejects non-contract data even with HTTP 200', as
     approved,
   );
   expect(result).toEqual({ status: 200, healthy: false });
+});
+
+test('staging health preserves the primary request failure when context cleanup fails', async () => {
+  const requestError = new Error('synthetic request failure');
+  const result = checkStagingHealth(
+    {
+      newContext: () =>
+        Promise.resolve({
+          get: () => Promise.reject(requestError),
+          dispose: () => Promise.reject(new Error('private cleanup details')),
+        }),
+    },
+    approved,
+  );
+  await expect(result).rejects.toMatchObject({
+    name: 'AggregateError',
+    errors: [requestError, new Error('Staging health context cleanup failed')],
+  });
+});
+
+test('staging health releases the context and preserves failure if response disposal also fails', async () => {
+  const responseError = new Error('synthetic response failure');
+  const cleanup: string[] = [];
+  const result = checkStagingHealth(
+    {
+      newContext: () =>
+        Promise.resolve({
+          get: () =>
+            Promise.resolve({
+              status: () => {
+                throw responseError;
+              },
+              json: () => Promise.resolve({ status: 'ok' }),
+              dispose: () => {
+                cleanup.push('response');
+                return Promise.reject(new Error('private response cleanup details'));
+              },
+            }),
+          dispose: () => {
+            cleanup.push('context');
+            return Promise.resolve();
+          },
+        }),
+    },
+    approved,
+  );
+  await expect(result).rejects.toMatchObject({
+    name: 'AggregateError',
+    errors: [responseError, new Error('Staging health response cleanup failed')],
+  });
+  expect(cleanup).toEqual(['response', 'context']);
 });

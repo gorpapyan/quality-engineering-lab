@@ -165,18 +165,18 @@ test('PAY-2 failed payment callback marks order failed without repeating effect'
   databaseVerifier,
 }) => {
   const eventId = randomUUID();
-  const order = await checkoutWorkflow.placeAndReportPayment(
+  const receipt = await checkoutWorkflow.placeAndReportPayment(
     product.id,
     randomUUID(),
     eventId,
     'failed',
   );
-  const event = { eventId, orderId: order.id, status: 'failed' } as const;
+  const event = { eventId, orderId: receipt.orderId, status: 'failed' } as const;
   await providerClient.deliverPayment(event);
-  const result = await buyerClient.getOrder(order.id);
+  const result = await buyerClient.getOrder(receipt.orderId);
   expect(result.status, 'PAY-2 persisted failed status').toBe('failed');
   expect(result.paymentEvents).toBe(1);
-  expect(await databaseVerifier.paymentState(product.tenantId, order.id)).toEqual({
+  expect(await databaseVerifier.paymentState(product.tenantId, receipt.orderId)).toEqual({
     status: 'failed',
     paymentEffects: 1,
     uniqueEvents: 1,
