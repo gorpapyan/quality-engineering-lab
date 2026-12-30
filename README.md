@@ -33,6 +33,8 @@ For a code-level explanation of patterns and tradeoffs, see [design patterns](do
 The initial [v0.1.0 evidence pack](docs/evidence/release-v0.1.0.md) remains unchanged.
 The [v0.2.0 verification record](docs/evidence/release-v0.2.0.md) describes its verified implementation baseline and the release gates.
 The latest verified mainline snapshot is recorded in [verification evidence](docs/verification.md).
+The [v0.3.0 release candidate evidence](docs/evidence/release-v0.3.0.md) explains the independent
+checkout assertion, CI provenance and offline evaluation boundaries.
 [Framework layers, dependency boundaries, runtime and order-replay visuals](docs/archify/README.md) document the public implementation;
 GitHub displays the static previews directly and the test runner does not depend on Archify.
 

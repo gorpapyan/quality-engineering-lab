@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (release candidate)
+
+- Bind CI summaries to the exact commit, tree, run attempt and discovered inventory.
+- Strengthen checkout and payment contracts, replay invariants, recovery and independent PostgreSQL
+  verification, including bounded queries and failure-preserving cleanup.
+- Preserve every dispatched offline evaluation attempt, validate inert proposal evidence and separate
+  infrastructure failure from candidate failure. Alternate comparison order.
+- Add a reusable finding card and [release candidate evidence](docs/evidence/release-v0.3.0.md).
+- Refresh reviewed dependencies, including the transitive minimatch advisory remediation.
+
 ## 0.2.1
 
 - Add seven directly viewable GitHub diagrams covering framework layers, dependency boundaries,
